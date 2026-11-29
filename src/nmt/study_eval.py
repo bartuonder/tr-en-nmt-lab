@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+import torch
 import yaml
 from sacrebleu.metrics import BLEU
 from sacremoses import MosesTokenizer
@@ -22,7 +23,7 @@ from nmt.files import read_lines, sha256_file, write_json, write_lines
 from nmt.model import Transformer, count_parameters
 from nmt.provenance import git_commit
 from nmt.report import latest_records, read_records, summarize_run
-from nmt.runtime import Device, resolve_device
+from nmt.runtime import Device, prefer_expandable_segments, resolve_device
 from nmt.tokenizer import Tokenizer, tokenization_stats
 from nmt.watchdog import read_restarts
 
@@ -69,6 +70,8 @@ def tokenized_bleu(hypotheses: Sequence[str], references: Sequence[str]) -> dict
 def evaluate_run(run_dir: Path, plan: EvaluationPlan, results_path: Path) -> dict[str, Any]:
     """Write the results file of a finished run, reusing what was measured for its checkpoint."""
     commit = git_commit()
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
     config = yaml.safe_load((run_dir / "config.yaml").read_text(encoding="utf-8"))
     best_path = run_dir / "checkpoints" / "best.pt"
     checksum = sha256_file(best_path)
@@ -115,6 +118,14 @@ def evaluate_run(run_dir: Path, plan: EvaluationPlan, results_path: Path) -> dic
         result["test"]["evaluation_commit"] = commit
         write_json(results_path, result)
         print(f"test: {_brief(result['test'])}", flush=True)
+    if torch.cuda.is_available():
+        peak = torch.cuda.max_memory_reserved() / 1024**3
+        # The largest value over all launches that translated something for this checkpoint.
+        result["evaluation_peak_vram_reserved_gib"] = max(
+            peak, (previous or {}).get("evaluation_peak_vram_reserved_gib", 0.0)
+        )
+        write_json(results_path, result)
+        print(f"peak VRAM reserved while evaluating: {peak:.2f} GiB", flush=True)
     return result
 
 
@@ -239,6 +250,7 @@ def main() -> None:
     add_config_args(parser)
     parser.add_argument("--run", required=True, help="name of a run of the study")
     args = parser.parse_args()
+    prefer_expandable_segments()
     study = load_config(StudyConfig, args.config, args.overrides)
     if args.run not in {run.name for run in plan_runs(study)}:
         raise SystemExit(f"{args.run} is not a run of study {study.name}: {asdict(study)}")

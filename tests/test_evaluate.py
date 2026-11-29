@@ -6,7 +6,7 @@ import sacrebleu
 import torch
 
 from nmt.checkpoint import model_checkpoint, save_checkpoint
-from nmt.decode import DecodeConfig
+from nmt.decode import DecodeConfig, beam_search
 from nmt.evaluate import EvaluateConfig, evaluate, paired_bootstrap, score, translate
 from nmt.files import read_lines, sha256_file, write_lines
 from nmt.model import ModelConfig, Transformer, count_parameters
@@ -171,6 +171,27 @@ def test_a_tokenizer_other_than_the_training_one_is_rejected(
 
     with pytest.raises(ValueError, match="tokenizer"):
         evaluate(config)
+
+
+def test_batches_are_limited_in_sentences_as_well_as_tokens(
+    tokenizer: Tokenizer, corpus: list[Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    model, decode = small_model(tokenizer), DecodeConfig(beam_size=2, max_length=8)
+    lines = read_lines(corpus[0])[:17]
+    expected = translate(model, tokenizer, lines, decode)
+    rows = []
+    search = beam_search
+
+    def counting(model: Transformer, source: torch.Tensor, config: DecodeConfig) -> list:
+        rows.append(source.size(0))
+        return search(model, source, config)
+
+    monkeypatch.setattr("nmt.evaluate.beam_search", counting)
+
+    limited = translate(model, tokenizer, lines, decode, max_sentences=3)
+
+    assert limited == expected
+    assert max(rows) <= 3 and sum(rows) == len(lines)
 
 
 @pytest.mark.parametrize("lines", [[], [""]])

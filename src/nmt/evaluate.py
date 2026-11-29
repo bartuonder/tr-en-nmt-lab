@@ -47,6 +47,7 @@ def translate(
     decode: DecodeConfig,
     max_tokens: int = 4000,
     precision: Precision = "fp32",
+    max_sentences: int = 128,
 ) -> list[str]:
     """Translate lines in batches of similar length and return them in their input order."""
     device = model.embedding.weight.device
@@ -55,7 +56,14 @@ def translate(
     outputs: list[list[int]] = [[] for _ in sources]
     # A line longer than the budget still has to be translated.
     budget = max(max_tokens, int(lengths.max(initial=0)))
-    for batch in make_batches(lengths, lengths, budget, seed=0, epoch=0):
+    # Short sentences would otherwise fill the token budget with hundreds of rows, and the
+    # decoder cache grows with rows x beams x output length.
+    batches = [
+        batch[start : start + max_sentences]
+        for batch in make_batches(lengths, lengths, budget, seed=0, epoch=0)
+        for start in range(0, len(batch), max_sentences)
+    ]
+    for batch in batches:
         padded = pad_sequence([sources[i] for i in batch], batch_first=True, padding_value=PAD_ID)
         with autocast(device, precision):
             hypotheses = beam_search(model, padded.to(device), decode)
