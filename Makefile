@@ -2,7 +2,7 @@
 TORCH_GROUP ?= gpu
 UV_FLAGS := --locked --no-default-groups --group dev --group $(TORCH_GROUP)
 
-.PHONY: setup lint test
+.PHONY: setup lint test smoke
 
 setup:
 	uv sync $(UV_FLAGS)
@@ -13,3 +13,6 @@ lint:
 
 test:
 	uv run $(UV_FLAGS) pytest
+
+smoke:
+	uv run $(UV_FLAGS) python scripts/smoke.py

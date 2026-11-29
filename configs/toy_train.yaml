@@ -1,0 +1,34 @@
+# Small model for the synthetic task, sized to finish in a few minutes on a CPU.
+run_dir: runs/toy
+tokenizer: data/toy/bpe_200.model
+train_source: data/toy/train.tr
+train_target: data/toy/train.en
+valid_source: data/toy/valid.tr
+valid_target: data/toy/valid.en
+cache_dir: data/toy/cache
+
+seed: 1
+updates: 2500
+max_tokens: 1024
+
+model:
+  d_model: 128
+  ffn_dim: 256
+  heads: 4
+  encoder_layers: 2
+  decoder_layers: 2
+  dropout: 0.0
+optimizer:
+  peak_lr: 2.0e-3
+  warmup_updates: 200
+  label_smoothing: 0.0
+validation:
+  every: 500
+  bleu_sentences: 100
+  max_length: 40
+
+device: cpu
+precision: fp32
+threads: 4
+log_every: 100
+wandb: offline

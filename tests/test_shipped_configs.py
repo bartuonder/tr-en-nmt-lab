@@ -6,6 +6,7 @@ from nmt.config import load_config
 from nmt.model import ModelConfig
 from nmt.tokenizer import TokenizerSweepConfig
 from nmt.toy import ToyConfig
+from nmt.train import TrainConfig
 from nmt.wmt16 import DataConfig
 
 CONFIGS = Path(__file__).parents[1] / "configs"
@@ -15,12 +16,18 @@ SCHEMAS = {
     "tokenizer.yaml": TokenizerSweepConfig,
     "toy.yaml": ToyConfig,
 }
+RECIPES = {"toy_train.yaml": TrainConfig}
 
 
 def test_every_config_has_a_schema() -> None:
-    assert {path.name for path in CONFIGS.glob("*.yaml")} == set(SCHEMAS)
+    assert {path.name for path in CONFIGS.glob("*.yaml")} == set(SCHEMAS) | set(RECIPES)
 
 
 @pytest.mark.parametrize(("name", "schema"), SCHEMAS.items())
 def test_shipped_config_loads_and_matches_defaults(name: str, schema: type) -> None:
     assert load_config(schema, CONFIGS / name) == schema()
+
+
+@pytest.mark.parametrize(("name", "schema"), RECIPES.items())
+def test_shipped_recipe_loads(name: str, schema: type) -> None:
+    load_config(schema, CONFIGS / name)
