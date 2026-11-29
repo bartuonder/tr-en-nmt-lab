@@ -22,6 +22,8 @@ dependencies = [
 cpu = ["torch>=2.14,<2.15"]
 gpu = ["torch>=2.14,<2.15"]
 dev = ["pytest>=9.2", "ruff>=0.17"]
+# Only for translating with the pretrained reference systems.
+baselines = ["transformers>=5.22.2,<5.23"]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
