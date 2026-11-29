@@ -32,3 +32,21 @@ def test_data_statistics_add_up() -> None:
     train = load("data_stats.json")["splits"]["train"]
 
     assert train["before"]["pairs"] == train["after"]["pairs"] + sum(train["removed"].values())
+
+
+def test_tokenizers_were_trained_on_the_recorded_data() -> None:
+    data, tokenizers = load("data_stats.json"), load("tokenizer_stats.json")
+
+    for group in ("inputs", "valid_files"):
+        for name, checksum in tokenizers[group].items():
+            assert data["files"][name] == checksum
+    assert not any(name.startswith("test") for name in tokenizers["valid_files"])
+    assert not tokenizers["git_commit"].endswith("-dirty")
+
+
+def test_every_tokenizer_of_the_study_is_recorded() -> None:
+    names = [row["name"] for row in load("tokenizer_stats.json")["tokenizers"]]
+
+    assert names == [
+        f"{kind}_{size}" for kind in ("bpe", "unigram") for size in (8000, 16000, 32000)
+    ]

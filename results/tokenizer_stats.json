@@ -1,0 +1,134 @@
+{
+  "git_commit": "28512619bfd2d8b1de7ab9c1d873ad542fe4ccae",
+  "sentencepiece_version": "0.2.3",
+  "config": {
+    "data_dir": "data/wmt16_tr_en",
+    "out_dir": "data/tokenizers",
+    "stats_path": "results/tokenizer_stats.json",
+    "model_types": [
+      "bpe",
+      "unigram"
+    ],
+    "vocab_sizes": [
+      8000,
+      16000,
+      32000
+    ],
+    "character_coverage": 1.0,
+    "seed": 1,
+    "num_threads": 8
+  },
+  "inputs": {
+    "train.tr": "1e1509abbec5742639fb58568cff56acff05be0193c13dd7f572ed8a0d8c8f1d",
+    "train.en": "f2d2ca74633f768976270f42e65a47a66ed702768179a377dc4081c30c9f7ede"
+  },
+  "valid_files": {
+    "valid.tr": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+    "valid.en": "73b3f92f63b01a0cf8a576fc673293cea6ff68a85787175c972ca93a68b486cf"
+  },
+  "valid_lines": 1001,
+  "tokenizers": [
+    {
+      "name": "bpe_8000",
+      "model_type": "bpe",
+      "vocab_size": 8000,
+      "words_source": 14044,
+      "pieces_source": 30896,
+      "fertility_source": 2.199943036172031,
+      "unknown_pieces_source": 0,
+      "round_trip_exact_lines_source": 998,
+      "words_target": 19474,
+      "pieces_target": 32745,
+      "fertility_target": 1.681472732874602,
+      "unknown_pieces_target": 0,
+      "round_trip_exact_lines_target": 997,
+      "model_sha256": "4383167998833578c6cd20938a0789880b3356b66f70a1a3be70f5fc632affbb",
+      "vocab_sha256": "a0ecceaf4bec9a773eccfde15f5f24488ce0683db868fac6f141cf5149d13adb"
+    },
+    {
+      "name": "bpe_16000",
+      "model_type": "bpe",
+      "vocab_size": 16000,
+      "words_source": 14044,
+      "pieces_source": 26708,
+      "fertility_source": 1.9017373967530617,
+      "unknown_pieces_source": 0,
+      "round_trip_exact_lines_source": 998,
+      "words_target": 19474,
+      "pieces_target": 28824,
+      "fertility_target": 1.4801273492862277,
+      "unknown_pieces_target": 0,
+      "round_trip_exact_lines_target": 997,
+      "model_sha256": "600c2d07705c9183f420a529cd4213b7b31b6986dd4c7cf52f979c332a6be074",
+      "vocab_sha256": "fc6a6d5232e2fab6a64e24226117fb4180d97b95752736c395a061149b756645"
+    },
+    {
+      "name": "bpe_32000",
+      "model_type": "bpe",
+      "vocab_size": 32000,
+      "words_source": 14044,
+      "pieces_source": 23676,
+      "fertility_source": 1.685844488749644,
+      "unknown_pieces_source": 0,
+      "round_trip_exact_lines_source": 998,
+      "words_target": 19474,
+      "pieces_target": 26273,
+      "fertility_target": 1.34913217623498,
+      "unknown_pieces_target": 0,
+      "round_trip_exact_lines_target": 997,
+      "model_sha256": "af4fb67c4299bca2a444fa46ffa202f9dada3a9e5b25ddc936f50ab11cbce4c9",
+      "vocab_sha256": "f4ea55c780dd3ffdb4b98020ed763c0b4e33a074eb062fd3cf87e35205afcb80"
+    },
+    {
+      "name": "unigram_8000",
+      "model_type": "unigram",
+      "vocab_size": 8000,
+      "words_source": 14044,
+      "pieces_source": 30355,
+      "fertility_source": 2.1614212475078327,
+      "unknown_pieces_source": 0,
+      "round_trip_exact_lines_source": 998,
+      "words_target": 19474,
+      "pieces_target": 32920,
+      "fertility_target": 1.6904590736366438,
+      "unknown_pieces_target": 0,
+      "round_trip_exact_lines_target": 997,
+      "model_sha256": "69a8b2feb42d4de3b37f98fcd8870721f8dea3af8d920770884a971b0a389cc2",
+      "vocab_sha256": "ec8d71cde98ad2f10861ea77aa767380fb4c66c0d2240ab26beebbe3a6ed891a"
+    },
+    {
+      "name": "unigram_16000",
+      "model_type": "unigram",
+      "vocab_size": 16000,
+      "words_source": 14044,
+      "pieces_source": 26648,
+      "fertility_source": 1.8974651096553687,
+      "unknown_pieces_source": 0,
+      "round_trip_exact_lines_source": 998,
+      "words_target": 19474,
+      "pieces_target": 29213,
+      "fertility_target": 1.5001027010372805,
+      "unknown_pieces_target": 0,
+      "round_trip_exact_lines_target": 997,
+      "model_sha256": "5e1c83885eb22ff4526b15d05929fd7eda2900b56e15f5e2f1a8f8386c38ffbc",
+      "vocab_sha256": "a27969ce6f8a5a074256f25c1dc6c4c2ee17eb118e71bc5cb3ab26412b40f566"
+    },
+    {
+      "name": "unigram_32000",
+      "model_type": "unigram",
+      "vocab_size": 32000,
+      "words_source": 14044,
+      "pieces_source": 23476,
+      "fertility_source": 1.6716035317573341,
+      "unknown_pieces_source": 0,
+      "round_trip_exact_lines_source": 998,
+      "words_target": 19474,
+      "pieces_target": 26698,
+      "fertility_target": 1.3709561466570812,
+      "unknown_pieces_target": 0,
+      "round_trip_exact_lines_target": 997,
+      "model_sha256": "08cf8cafa6bc70ae4f38ddf2e43801b27e99796b83cdf73f35350aeb64482368",
+      "vocab_sha256": "e32e9832a647f6860390337253455bb8cc76473bc01e15ba63cefeec4bc3a9bc"
+    }
+  ]
+}
