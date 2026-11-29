@@ -1,0 +1,18 @@
+from pathlib import Path
+
+import pytest
+
+from nmt.config import load_config
+from nmt.wmt16 import DataConfig
+
+CONFIGS = Path(__file__).parents[1] / "configs"
+SCHEMAS = {"data.yaml": DataConfig}
+
+
+def test_every_config_has_a_schema() -> None:
+    assert {path.name for path in CONFIGS.glob("*.yaml")} == set(SCHEMAS)
+
+
+@pytest.mark.parametrize(("name", "schema"), SCHEMAS.items())
+def test_shipped_config_loads_and_matches_defaults(name: str, schema: type) -> None:
+    assert load_config(schema, CONFIGS / name) == schema()

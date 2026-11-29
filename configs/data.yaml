@@ -1,0 +1,11 @@
+raw_dir: data/raw/wmt16_tr_en
+data_dir: data/wmt16_tr_en
+stats_path: results/data_stats.json
+readme_path: data/README.md
+verify_sources: true
+
+# Applied to the training split only. Lengths are whitespace words, ratio is tr/en.
+cleaning:
+  max_words: 100
+  min_ratio: 0.4
+  max_ratio: 2.5
