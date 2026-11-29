@@ -1,0 +1,23 @@
+{
+  "git_commit": "078c9a327936da801006255ba95b31d65004cd11",
+  "config": "configs/overfit.yaml",
+  "pairs": 200,
+  "updates": 600,
+  "parameters": 35641344,
+  "device": "NVIDIA GeForce RTX 4070 SUPER",
+  "nll_per_token": 0.00022713526975454729,
+  "perplexity": 1.000227161066923,
+  "greedy_bleu_on_the_same_pairs": 99.88661116404013,
+  "max_loss": 0.01,
+  "passed": true,
+  "summary": {
+    "update": 600,
+    "best_bleu": 99.88661116404013,
+    "best_update": 300,
+    "train_seconds": 25.428543133009953,
+    "target_tokens": 695760,
+    "target_tokens_per_second": 27361.37876089339,
+    "peak_vram_allocated_gib": 1.076113224029541,
+    "peak_vram_reserved_gib": 2.068359375
+  }
+}
