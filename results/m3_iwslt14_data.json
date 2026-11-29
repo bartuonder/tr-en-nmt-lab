@@ -1,0 +1,27 @@
+{
+  "git_commit": "f4c6582ab8c7625d963fdd91dc61409aa3c827e6",
+  "source": {
+    "url": "https://dl.fbaipublicfiles.com/fairseq/data/iwslt14/de-en.tgz",
+    "sha256": "2c0e4d19e99384ffc7a395d6639297f98fd86a424b02a2ac1f52cd1ff85cf275"
+  },
+  "license_stated_in_archive": "Creative Commons BY-NC-ND 3.0 (TED)",
+  "max_words": 175,
+  "lowercased": true,
+  "pairs": {
+    "train": 166806,
+    "valid": 7582,
+    "test": 6750
+  },
+  "files": {
+    "train.de": "6d74fbe2e8466da6275b785350b82f33434e2fd5ff05a014ca12d3876f132e85",
+    "train.en": "8e95bc2f95e3b49934f4de66182d9804ab41ad1c5e48dc2ce43fe4fe31b3cf05",
+    "valid.de": "2e2568e2f6ca8a0965001dcc27d87cafc6563a4ef6a870d194eefb7cc55f4908",
+    "valid.en": "42bc8a3cbbb3efb0ead2974f9fa44aeaedbb20fac4cd60f9468a4f5f2e75e25c",
+    "test.de": "eb66431d078ad8f49db2a84298fdad81170b30a80d41996dc8c80f541c928fe0",
+    "test.en": "3351e2055c6475ebf8a2e34e487d02da7942c39188eb0a405dcf72a73b1979f0"
+  },
+  "tokenizer": {
+    "name": "bpe_10000",
+    "sha256": "fde8d03366fa7f1eef8b910c36b00b06c3c748421ec77e047185fe40213e491e"
+  }
+}
