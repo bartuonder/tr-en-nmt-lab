@@ -30,7 +30,16 @@ def read_splits(archive: Path, max_words: int) -> dict[str, list[Pair]]:
                 raise ValueError(f"{archive}: {name} is not a file")
             return handle.read().decode("utf-8")
 
-        sides = [text(f"train.tags.de-en.{language}").split("\n")[:-1] for language in ("de", "en")]
+        # Each side is filtered on its own: the order of the metadata lines differs between the
+        # two languages in some talks, while the remaining lines stay aligned.
+        sides = [
+            [
+                _clean(line)
+                for line in text(f"train.tags.de-en.{language}").split("\n")[:-1]
+                if not line.startswith(_SKIPPED_TAGS)
+            ]
+            for language in ("de", "en")
+        ]
         test = []
         for name in TEST_SETS:
             segments = [

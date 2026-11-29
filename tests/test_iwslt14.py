@@ -20,8 +20,11 @@ def archive(tmp_path: Path) -> Path:
     body = [f"Satz {i}" for i in range(1, 47)]
     with tarfile.open(path, "w:gz") as bundle:
         for language in ("de", "en"):
+            title = f"<title>Titel {language}</title>"
             tags = ["<url>http://x</url>", "<keywords>a, b</keywords>", "<talkid>1</talkid>"]
-            lines = [*tags, f"<title>Titel {language}</title>", *body, ""]
+            # In the real files the metadata of some talks is ordered differently per language.
+            head = [*tags, title] if language == "de" else [tags[0], tags[2], title, tags[1]]
+            lines = [*head, *body, ""]
             text = "".join(f"{line}\n" for line in lines)
             add(bundle, f"de-en/train.tags.de-en.{language}", text)
             for name in TEST_SETS:
