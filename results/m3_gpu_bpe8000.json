@@ -1,0 +1,145 @@
+{
+  "git_commit": "91683daf59e192aacb1a2b65cc9df635b426ce8f",
+  "run_dir": "runs/m3-wmt16-bpe8000",
+  "seed": 1,
+  "parameters": 35641344,
+  "sessions": [
+    {
+      "git_commit": "91683daf59e192aacb1a2b65cc9df635b426ce8f",
+      "started": "2026-11-29T21:11:59+00:00",
+      "command": [
+        "/home/bartuonder/projects/nmt-workspace/tr-en-nmt-lab/src/nmt/train.py",
+        "--config",
+        "configs/train.yaml",
+        "--set",
+        "run_dir=runs/m3-wmt16-bpe8000",
+        "updates=2000"
+      ],
+      "start_update": 0,
+      "world_size": 1,
+      "device": "NVIDIA GeForce RTX 4070 SUPER",
+      "python": "3.12.16",
+      "torch": "2.14.1+cu126",
+      "pytorch_alloc_conf": "expandable_segments:True",
+      "wandb_id": "52zbgwph"
+    }
+  ],
+  "config": {
+    "run_dir": "runs/m3-wmt16-bpe8000",
+    "tokenizer": "data/tokenizers/bpe_8000.model",
+    "train_source": "data/wmt16_tr_en/train.tr",
+    "train_target": "data/wmt16_tr_en/train.en",
+    "valid_source": "data/wmt16_tr_en/valid.tr",
+    "valid_target": "data/wmt16_tr_en/valid.en",
+    "cache_dir": "data/cache",
+    "seed": 1,
+    "updates": 2000,
+    "max_tokens": 8000,
+    "accumulation": 1,
+    "model": {
+      "vocab_size": 8000,
+      "d_model": 512,
+      "ffn_dim": 1024,
+      "heads": 4,
+      "encoder_layers": 6,
+      "decoder_layers": 6,
+      "dropout": 0.3,
+      "max_positions": 1024
+    },
+    "optimizer": {
+      "peak_lr": 0.0005,
+      "warmup_updates": 4000,
+      "beta1": 0.9,
+      "beta2": 0.98,
+      "eps": 1e-09,
+      "weight_decay": 0.0001,
+      "clip_norm": 1.0,
+      "label_smoothing": 0.1
+    },
+    "validation": {
+      "every": 1000,
+      "bleu_sentences": 500,
+      "max_tokens": 4000,
+      "max_length": 256
+    },
+    "device": "cuda",
+    "precision": "bf16",
+    "threads": null,
+    "log_every": 50,
+    "save_minutes": 10.0,
+    "snapshot_every": 0,
+    "average_last": 0,
+    "wandb": "offline",
+    "wandb_project": "tr-en-nmt-lab"
+  },
+  "completed": true,
+  "summary": {
+    "update": 2000,
+    "best_bleu": 1.0044005317330087,
+    "best_update": 2000,
+    "train_seconds": 134.0922007379777,
+    "target_tokens": 14351001,
+    "target_tokens_per_second": 107023.38332146934,
+    "peak_vram_allocated_gib": 3.4516963958740234,
+    "peak_vram_reserved_gib": 3.63671875
+  },
+  "updates": 2000,
+  "epochs": 2.055498458376156,
+  "updates_per_second": 15.009304466541314,
+  "target_tokens_per_second": 107765.99787644921,
+  "tokens_per_second": 216216.7664051373,
+  "validation": {
+    "count": 2,
+    "mean_seconds": 8.312406132999058,
+    "final": {
+      "kind": "valid",
+      "update": 2000,
+      "loss": 5.597732995206839,
+      "nll": 4.9493154917897675,
+      "ppl": 141.07836156591802,
+      "bleu": 1.0044005317330087,
+      "chrf": 13.998023437583898,
+      "epoch": 2.055498458376156,
+      "seconds": 7.7379073449992575
+    }
+  },
+  "checkpoint_bytes": {
+    "best.pt": 142642792,
+    "last.pt": 427958581
+  },
+  "extrapolation": [
+    {
+      "updates": 20000,
+      "epochs": 20.554984583761563,
+      "training_hours": 0.3701407728745845,
+      "validation_hours": 0.04618003407221699,
+      "total_hours": 0.4163208069468015
+    },
+    {
+      "updates": 30000,
+      "epochs": 30.832476875642342,
+      "training_hours": 0.5552111593118767,
+      "validation_hours": 0.06927005110832549,
+      "total_hours": 0.6244812104202022
+    },
+    {
+      "updates": 50000,
+      "epochs": 51.38746145940391,
+      "training_hours": 0.9253519321864613,
+      "validation_hours": 0.11545008518054248,
+      "total_hours": 1.0408020173670036
+    },
+    {
+      "updates": 100000,
+      "epochs": 102.77492291880782,
+      "training_hours": 1.8507038643729226,
+      "validation_hours": 0.23090017036108496,
+      "total_hours": 2.0816040347340072
+    }
+  ],
+  "gpu_memory_used_mib": {
+    "first_sample": 678,
+    "max": 4690,
+    "samples": 35
+  }
+}

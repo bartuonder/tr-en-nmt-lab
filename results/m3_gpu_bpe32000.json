@@ -1,0 +1,146 @@
+{
+  "git_commit": "91683daf59e192aacb1a2b65cc9df635b426ce8f",
+  "run_dir": "runs/m3-wmt16-bpe32000",
+  "seed": 1,
+  "parameters": 47929344,
+  "sessions": [
+    {
+      "git_commit": "91683daf59e192aacb1a2b65cc9df635b426ce8f",
+      "started": "2026-11-29T21:14:51+00:00",
+      "command": [
+        "/home/bartuonder/projects/nmt-workspace/tr-en-nmt-lab/src/nmt/train.py",
+        "--config",
+        "configs/train.yaml",
+        "--set",
+        "run_dir=runs/m3-wmt16-bpe32000",
+        "tokenizer=data/tokenizers/bpe_32000.model",
+        "updates=800"
+      ],
+      "start_update": 0,
+      "world_size": 1,
+      "device": "NVIDIA GeForce RTX 4070 SUPER",
+      "python": "3.12.16",
+      "torch": "2.14.1+cu126",
+      "pytorch_alloc_conf": "expandable_segments:True",
+      "wandb_id": "edd9t07t"
+    }
+  ],
+  "config": {
+    "run_dir": "runs/m3-wmt16-bpe32000",
+    "tokenizer": "data/tokenizers/bpe_32000.model",
+    "train_source": "data/wmt16_tr_en/train.tr",
+    "train_target": "data/wmt16_tr_en/train.en",
+    "valid_source": "data/wmt16_tr_en/valid.tr",
+    "valid_target": "data/wmt16_tr_en/valid.en",
+    "cache_dir": "data/cache",
+    "seed": 1,
+    "updates": 800,
+    "max_tokens": 8000,
+    "accumulation": 1,
+    "model": {
+      "vocab_size": 32000,
+      "d_model": 512,
+      "ffn_dim": 1024,
+      "heads": 4,
+      "encoder_layers": 6,
+      "decoder_layers": 6,
+      "dropout": 0.3,
+      "max_positions": 1024
+    },
+    "optimizer": {
+      "peak_lr": 0.0005,
+      "warmup_updates": 4000,
+      "beta1": 0.9,
+      "beta2": 0.98,
+      "eps": 1e-09,
+      "weight_decay": 0.0001,
+      "clip_norm": 1.0,
+      "label_smoothing": 0.1
+    },
+    "validation": {
+      "every": 1000,
+      "bleu_sentences": 500,
+      "max_tokens": 4000,
+      "max_length": 256
+    },
+    "device": "cuda",
+    "precision": "bf16",
+    "threads": null,
+    "log_every": 50,
+    "save_minutes": 10.0,
+    "snapshot_every": 0,
+    "average_last": 0,
+    "wandb": "offline",
+    "wandb_project": "tr-en-nmt-lab"
+  },
+  "completed": true,
+  "summary": {
+    "update": 800,
+    "best_bleu": 0.0666482006100718,
+    "best_update": 800,
+    "train_seconds": 71.62066016103563,
+    "target_tokens": 5824270,
+    "target_tokens_per_second": 81321.08789425297,
+    "peak_vram_allocated_gib": 6.116858959197998,
+    "peak_vram_reserved_gib": 6.458984375
+  },
+  "updates": 800,
+  "epochs": 1.0126582278481013,
+  "updates_per_second": 11.342522100975694,
+  "target_tokens_per_second": 82321.27295685175,
+  "tokens_per_second": 161036.86400134294,
+  "validation": {
+    "count": 1,
+    "mean_seconds": 10.283087870999225,
+    "final": {
+      "kind": "valid",
+      "update": 800,
+      "loss": 7.4364403684598885,
+      "nll": 6.929118942548306,
+      "ppl": 1021.5935004277796,
+      "bleu": 0.0666482006100718,
+      "chrf": 5.834512437427141,
+      "epoch": 1.0126582278481013,
+      "seconds": 10.283087870999225
+    }
+  },
+  "checkpoint_bytes": {
+    "best.pt": 191794792,
+    "last.pt": 575414581
+  },
+  "extrapolation": [
+    {
+      "updates": 20000,
+      "epochs": 25.31645569620253,
+      "training_hours": 0.489798962355794,
+      "validation_hours": 0.05712826594999569,
+      "total_hours": 0.5469272283057897
+    },
+    {
+      "updates": 30000,
+      "epochs": 37.9746835443038,
+      "training_hours": 0.734698443533691,
+      "validation_hours": 0.08569239892499354,
+      "total_hours": 0.8203908424586845
+    },
+    {
+      "updates": 50000,
+      "epochs": 63.29113924050633,
+      "training_hours": 1.2244974058894849,
+      "validation_hours": 0.14282066487498923,
+      "total_hours": 1.367318070764474
+    },
+    {
+      "updates": 100000,
+      "epochs": 126.58227848101266,
+      "training_hours": 2.4489948117789697,
+      "validation_hours": 0.28564132974997847,
+      "total_hours": 2.734636141528948
+    }
+  ],
+  "gpu_memory_used_mib": {
+    "first_sample": 666,
+    "max": 7558,
+    "samples": 20
+  }
+}
