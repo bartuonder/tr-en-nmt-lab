@@ -57,4 +57,6 @@ def read_splits(archive: Path, max_words: int) -> dict[str, list[Pair]]:
 def _clean(line: str) -> str:
     # Titles and descriptions keep their text; the curly apostrophe is unified as in fairseq.
     line = re.sub(r"</?(title|description)>", "", line)
+    # Stray control characters such as U+0085 count as line breaks and would split a sentence.
+    line = " ".join(line.splitlines())
     return html.unescape(line).replace("\u2019", "'").strip().lower()

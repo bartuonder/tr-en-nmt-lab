@@ -52,6 +52,21 @@ def test_test_sets_are_concatenated_in_order(archive: Path) -> None:
     assert test[0][1] == f"it's {TEST_SETS[0].lower()} & en"
 
 
+def test_stray_line_break_characters_become_spaces(tmp_path: Path) -> None:
+    path = tmp_path / "de-en.tgz"
+    with tarfile.open(path, "w:gz") as bundle:
+        for language in ("de", "en"):
+            add(bundle, f"de-en/train.tags.de-en.{language}", "eins\x85zwei\u2028drei\n")
+            for name in TEST_SETS:
+                segment = '<seg id="1">a\x0cb</seg>\n'
+                add(bundle, f"de-en/IWSLT14.{name}.de-en.{language}.xml", segment)
+
+    splits = read_splits(path, max_words=175)
+
+    assert splits["train"] == [("eins zwei drei", "eins zwei drei")]
+    assert splits["test"][0] == ("a b", "a b")
+
+
 def test_overlong_and_empty_training_pairs_are_dropped(archive: Path) -> None:
     splits = read_splits(archive, max_words=1)
 
