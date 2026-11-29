@@ -1,0 +1,12 @@
+{
+  "study": "iwslt14",
+  "git_commit": "1f66bb2caecf4e2a4d541dcbccd4ed70b86127db",
+  "runs": [
+    {
+      "name": "bpe_10000-d0.3-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    }
+  ]
+}
