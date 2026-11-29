@@ -5,7 +5,9 @@ __pycache__/
 .ruff_cache/
 
 # Anchored so that source modules with the same names are still tracked.
-/data/
+# data/ is matched by content so that its README can be tracked.
+/data/*
+!/data/README.md
 /runs/
 /checkpoints/
 wandb/
