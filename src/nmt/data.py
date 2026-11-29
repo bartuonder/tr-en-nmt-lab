@@ -1,4 +1,4 @@
-"""Cached token ids, the parallel dataset and padding."""
+"""Cached token ids, the parallel dataset, padding and token-budget batching."""
 
 import hashlib
 import itertools
@@ -99,6 +99,68 @@ def collate(examples: Sequence[Example]) -> Batch:
         target_input=_pad([np.insert(target, 0, BOS_ID) for _, target in examples]),
         target_output=_pad([np.append(target, EOS_ID) for _, target in examples]),
     )
+
+
+def make_batches(
+    source_lengths: np.ndarray,
+    target_lengths: np.ndarray,
+    max_tokens: int,
+    *,
+    seed: int,
+    epoch: int,
+    rank: int = 0,
+    world_size: int = 1,
+) -> list[list[int]]:
+    """Return one rank's batches of sentence indices for an epoch.
+
+    Sentences of similar length share a batch, each padded side holds at most ``max_tokens``,
+    and all ranks get equally many batches. The result depends only on the arguments.
+    """
+    if not 0 <= rank < world_size:
+        raise ValueError(f"rank {rank} is not in a world of size {world_size}")
+    if len(source_lengths) != len(target_lengths):
+        raise ValueError(f"lengths differ: {len(source_lengths)} and {len(target_lengths)}")
+    longer_side = np.maximum(source_lengths, target_lengths)
+    too_long = np.flatnonzero(longer_side > max_tokens)
+    if too_long.size:
+        index = too_long[0]
+        raise ValueError(
+            f"sentence {index} has {longer_side[index]} tokens, more than max_tokens={max_tokens}"
+        )
+
+    rng = np.random.default_rng((seed, epoch))
+    shuffled = rng.permutation(len(source_lengths))
+    # lexsort is stable and its last key is primary, so equal lengths stay shuffled.
+    order = shuffled[np.lexsort((target_lengths[shuffled], source_lengths[shuffled]))]
+    batches = _pack(order, longer_side, max_tokens)
+    _split_to_multiple(batches, world_size)
+    return [batches[i] for i in rng.permutation(len(batches))][rank::world_size]
+
+
+def _pack(order: np.ndarray, lengths: np.ndarray, max_tokens: int) -> list[list[int]]:
+    batches: list[list[int]] = []
+    batch: list[int] = []
+    widest = 0
+    for index, length in zip(order.tolist(), lengths[order].tolist(), strict=True):
+        if batch and (len(batch) + 1) * max(widest, length) > max_tokens:
+            batches.append(batch)
+            batch, widest = [], 0
+        batch.append(index)
+        widest = max(widest, length)
+    if batch:
+        batches.append(batch)
+    return batches
+
+
+def _split_to_multiple(batches: list[list[int]], divisor: int) -> None:
+    """Halve the largest batches until their number divides evenly between the ranks."""
+    while len(batches) % divisor:
+        largest = max(range(len(batches)), key=lambda i: len(batches[i]))
+        batch = batches[largest]
+        if len(batch) < 2:
+            raise ValueError(f"too few sentences to give {divisor} ranks equally many batches")
+        middle = len(batch) // 2
+        batches[largest : largest + 1] = [batch[:middle], batch[middle:]]
 
 
 def _pad(sequences: list[np.ndarray]) -> torch.Tensor:
