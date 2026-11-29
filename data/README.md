@@ -59,4 +59,18 @@ These notes record what the distributors state. They are not legal advice.
 Written by `scripts/prepare_data.py` from the files it used and produced.
 
 <!-- checksums:begin -->
+| File | SHA-256 |
+|---|---|
+| `train-00000-of-00001.parquet` (source) | `0195fe43ea5ed06b7d243112459a021f33780351543d853b0d6420ab19759def` |
+| `validation-00000-of-00001.parquet` (source) | `76f7f6c9b43d09ee013ee9494009d0cd1835d773a258bc847c22f3d3ee29fa31` |
+| `test-00000-of-00001.parquet` (source) | `5c2226d153ed115b81901eb32396a2b8b2c1b5f6f99035e4b1fb9e4a28c81f9f` |
+| `dev.tgz` (source) | `f921715925628a29d624f510ca484fc259021c0ae942808af55d76e33fad47e2` |
+| `test.tgz` (source) | `fd10618635ec3d08f4dbdeebc9ea11d623969daff1f712a45351a934d035036a` |
+| `en-tr.txt.zip` (source) | `b6529d83083b309cb0cca766a0e21eb40eab3745b5b8596dca2d0f0cf8c76bff` |
+| `train.tr` (prepared) | `1e1509abbec5742639fb58568cff56acff05be0193c13dd7f572ed8a0d8c8f1d` |
+| `train.en` (prepared) | `f2d2ca74633f768976270f42e65a47a66ed702768179a377dc4081c30c9f7ede` |
+| `valid.tr` (prepared) | `aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618` |
+| `valid.en` (prepared) | `73b3f92f63b01a0cf8a576fc673293cea6ff68a85787175c972ca93a68b486cf` |
+| `test.tr` (prepared) | `9f3fd0b40b3ddcce1d894779ce25a9886092b3c08e47f1572a45000b9c4027c6` |
+| `test.en` (prepared) | `d3d06b4fdd885998f8e9fc657a980cee61ad282b223edde0601f9339bbef41ab` |
 <!-- checksums:end -->

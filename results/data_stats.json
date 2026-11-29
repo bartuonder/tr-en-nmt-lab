@@ -1,0 +1,95 @@
+{
+  "git_commit": "8eddd0cc7a88db2ac0921c27b37017dd8b8dce1e",
+  "config": {
+    "raw_dir": "data/raw/wmt16_tr_en",
+    "data_dir": "data/wmt16_tr_en",
+    "stats_path": "results/data_stats.json",
+    "readme_path": "data/README.md",
+    "verify_sources": true,
+    "cleaning": {
+      "max_words": 100,
+      "min_ratio": 0.4,
+      "max_ratio": 2.5
+    }
+  },
+  "sources": {
+    "parquet_train": {
+      "url": "https://huggingface.co/datasets/wmt/wmt16/resolve/41d8a4013aa1489f28fea60ec0932af246086482/tr-en/train-00000-of-00001.parquet",
+      "sha256": "0195fe43ea5ed06b7d243112459a021f33780351543d853b0d6420ab19759def"
+    },
+    "parquet_valid": {
+      "url": "https://huggingface.co/datasets/wmt/wmt16/resolve/41d8a4013aa1489f28fea60ec0932af246086482/tr-en/validation-00000-of-00001.parquet",
+      "sha256": "76f7f6c9b43d09ee013ee9494009d0cd1835d773a258bc847c22f3d3ee29fa31"
+    },
+    "parquet_test": {
+      "url": "https://huggingface.co/datasets/wmt/wmt16/resolve/41d8a4013aa1489f28fea60ec0932af246086482/tr-en/test-00000-of-00001.parquet",
+      "sha256": "5c2226d153ed115b81901eb32396a2b8b2c1b5f6f99035e4b1fb9e4a28c81f9f"
+    },
+    "official_valid": {
+      "url": "https://data.statmt.org/wmt16/translation-task/dev.tgz",
+      "sha256": "f921715925628a29d624f510ca484fc259021c0ae942808af55d76e33fad47e2"
+    },
+    "official_test": {
+      "url": "https://data.statmt.org/wmt16/translation-task/test.tgz",
+      "sha256": "fd10618635ec3d08f4dbdeebc9ea11d623969daff1f712a45351a934d035036a"
+    },
+    "opus_train": {
+      "url": "https://object.pouta.csc.fi/OPUS-SETIMES/v2/moses/en-tr.txt.zip",
+      "sha256": "b6529d83083b309cb0cca766a0e21eb40eab3745b5b8596dca2d0f0cf8c76bff"
+    }
+  },
+  "verification": {
+    "valid_test_identical_to_official": true,
+    "train_pairs_equal_unique_opus_pairs": true,
+    "opus_lines": 207678,
+    "opus_unique_pairs": 205756
+  },
+  "splits": {
+    "train": {
+      "before": {
+        "pairs": 205756,
+        "source_words": 3625777,
+        "target_words": 4394312
+      },
+      "after": {
+        "pairs": 205109,
+        "source_words": 3619629,
+        "target_words": 4380559
+      },
+      "removed": {
+        "empty": 0,
+        "duplicate": 0,
+        "length_ratio": 642,
+        "too_long": 5
+      }
+    },
+    "valid": {
+      "counts": {
+        "pairs": 1001,
+        "source_words": 14044,
+        "target_words": 19474
+      }
+    },
+    "test": {
+      "counts": {
+        "pairs": 3000,
+        "source_words": 44195,
+        "target_words": 58396
+      }
+    }
+  },
+  "train_overlap": {
+    "source_in_valid": 0,
+    "source_in_test": 0,
+    "target_in_valid": 0,
+    "target_in_test": 0
+  },
+  "files": {
+    "train.tr": "1e1509abbec5742639fb58568cff56acff05be0193c13dd7f572ed8a0d8c8f1d",
+    "train.en": "f2d2ca74633f768976270f42e65a47a66ed702768179a377dc4081c30c9f7ede",
+    "valid.tr": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+    "valid.en": "73b3f92f63b01a0cf8a576fc673293cea6ff68a85787175c972ca93a68b486cf",
+    "test.tr": "9f3fd0b40b3ddcce1d894779ce25a9886092b3c08e47f1572a45000b9c4027c6",
+    "test.en": "d3d06b4fdd885998f8e9fc657a980cee61ad282b223edde0601f9339bbef41ab"
+  }
+}
