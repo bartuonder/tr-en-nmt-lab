@@ -261,13 +261,14 @@ class Trainer:
             torch.cuda.reset_peak_memory_stats()
         self.forward_model.train()
         interval = self._new_interval()
-        last_save = self.clock()
+        last_save = mark = self.clock()
         while self.update < config.updates:
             self._step(interval)
             if self.update % config.log_every == 0 or self.update == config.updates:
                 self._log(interval, tracker)
                 interval = self._new_interval()
             pause = self.clock()
+            self.train_seconds += pause - mark
             validate = self.update % config.validation.every == 0 or self.update == config.updates
             if tracker is not None:
                 if config.snapshot_every and self.update % config.snapshot_every == 0:
@@ -281,7 +282,8 @@ class Trainer:
                 # The other ranks wait here so that waiting is not counted as training.
                 self.process.barrier()
             # Validation and saving are not training time.
-            interval.start += self.clock() - pause
+            mark = self.clock()
+            interval.start += mark - pause
 
     def _step(self, interval: _Interval) -> None:
         config, process = self.config, self.process
@@ -313,6 +315,8 @@ class Trainer:
         for group in self.optimizer.param_groups:
             group["lr"] = rate
         self.optimizer.step()
+        # Totals are kept per update so that every checkpoint holds them completely.
+        self.target_tokens += int(total_tokens)
         interval.target_tokens += target_tokens
         interval.source_tokens += source_tokens
         interval.grad_norm += norm.detach()
@@ -328,8 +332,6 @@ class Trainer:
         )
         # Reading the loss above waited for the device, so the elapsed time is complete.
         seconds = max(self.clock() - interval.start, 1e-9)
-        self.train_seconds += seconds
-        self.target_tokens += int(target)
         loss_per_token = loss / target
         if not math.isfinite(loss_per_token):
             raise FloatingPointError(f"loss is {loss_per_token} at update {self.update}")

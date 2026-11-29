@@ -148,7 +148,7 @@ def test_an_interrupted_run_loses_only_the_work_since_the_last_timed_save(
     tmp_path: Path, toy_config: Build, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     no_validation = ValidationConfig(every=1000, bleu_sentences=10, max_length=12)
-    train(toy_config(tmp_path / "straight", validation=no_validation))
+    straight = train(toy_config(tmp_path / "straight", validation=no_validation))
     now = [0.0]
     taken = [0]
     original = BatchStream.next_batch
@@ -168,8 +168,34 @@ def test_an_interrupted_run_loses_only_the_work_since_the_last_timed_save(
 
     # Three minutes per update: saved after updates 4 and 8.
     assert load_checkpoint(tmp_path / "killed" / "checkpoints" / "last.pt")["update"] == 8
-    train(config)
+    resumed = train(config, clock=lambda: now[0])
     assert_same_weights(tmp_path / "straight", tmp_path / "killed")
+    # The totals cover every update, also those between the last log line and the checkpoint.
+    assert resumed["target_tokens"] == straight["target_tokens"]
+
+
+def test_training_time_leaves_out_validation_and_saving(
+    tmp_path: Path, toy_config: Build, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = [0.0]
+    next_batch, validate = BatchStream.next_batch, Trainer._validate
+
+    def timed_batch(stream: BatchStream) -> object:
+        now[0] += 2
+        return next_batch(stream)
+
+    def slow_validation(trainer: Trainer, tracker: object) -> None:
+        now[0] += 1000
+        validate(trainer, tracker)
+
+    monkeypatch.setattr(BatchStream, "next_batch", timed_batch)
+    monkeypatch.setattr(Trainer, "_validate", slow_validation)
+
+    summary = train(toy_config(tmp_path, updates=25), clock=lambda: now[0])
+
+    assert summary["train_seconds"] == pytest.approx(50)
+    speeds = [record["updates_per_second"] for record in metrics(tmp_path, "train")]
+    assert speeds == pytest.approx([0.5] * 5)
 
 
 def test_gradients_are_averaged_per_target_token(tmp_path: Path, toy_config: Build) -> None:
