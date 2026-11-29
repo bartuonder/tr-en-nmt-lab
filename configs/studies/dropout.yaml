@@ -1,0 +1,10 @@
+# Dropout selection on one tokenizer, on validation data only.
+name: dropout
+train_config: configs/train.yaml
+tokenizers: [data/tokenizers/bpe_16000.model]
+dropouts: [0.1, 0.3]
+seeds: [1]
+updates: 30000
+
+evaluation:
+  test: false

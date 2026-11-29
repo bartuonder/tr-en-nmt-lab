@@ -4,6 +4,7 @@ import pytest
 
 from nmt.config import load_config
 from nmt.model import ModelConfig
+from nmt.study import StudyConfig
 from nmt.tokenizer import TokenizerSweepConfig
 from nmt.toy import ToyConfig
 from nmt.train import TrainConfig
@@ -36,3 +37,12 @@ def test_shipped_config_loads_and_matches_defaults(name: str, schema: type) -> N
 @pytest.mark.parametrize(("name", "schema"), RECIPES.items())
 def test_shipped_recipe_loads(name: str, schema: type) -> None:
     load_config(schema, CONFIGS / name)
+
+
+@pytest.mark.parametrize("path", sorted(CONFIGS.glob("studies/*.yaml")), ids=lambda p: p.stem)
+def test_shipped_study_loads_and_names_existing_training_configs(path: Path) -> None:
+    study = load_config(StudyConfig, path)
+
+    assert study.name == path.stem
+    assert (CONFIGS.parent / study.train_config).is_file()
+    load_config(TrainConfig, CONFIGS.parent / study.train_config)

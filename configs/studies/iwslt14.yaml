@@ -1,0 +1,17 @@
+# Pipeline validation before the tokenizer study (IWSLT14 German-English, lowercased).
+name: iwslt14
+train_config: configs/iwslt14.yaml
+tokenizers: [data/iwslt14_de_en/bpe_10000.model]
+dropouts: [0.3]
+seeds: [1]
+updates: 40000
+results_dir: results/iwslt14
+
+evaluation:
+  valid_source: data/iwslt14_de_en/valid.de
+  valid_reference: data/iwslt14_de_en/valid.en
+  test_source: data/iwslt14_de_en/test.de
+  test_reference: data/iwslt14_de_en/test.en
+  # Published results are BLEU scores, so the length penalty is chosen by BLEU here.
+  select_by: bleu
+  tokenized_bleu: true
