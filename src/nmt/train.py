@@ -6,6 +6,7 @@ An update is one optimizer step over ``accumulation`` batches on every process.
 import argparse
 import contextlib
 import math
+import os
 import platform
 import sys
 import time
@@ -36,7 +37,7 @@ from nmt.evaluate import score, translate
 from nmt.files import atomic_path, read_lines, sha256_file, write_json
 from nmt.model import ModelConfig, Transformer, count_parameters
 from nmt.provenance import git_commit
-from nmt.runtime import Device, Precision, autocast
+from nmt.runtime import Device, Precision, autocast, prefer_expandable_segments
 from nmt.tokenizer import PAD_ID, Tokenizer
 from nmt.tracking import Tracker, WandbMode, record_session
 
@@ -491,6 +492,7 @@ class Trainer:
             "device": torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu",
             "python": platform.python_version(),
             "torch": torch.__version__,
+            "pytorch_alloc_conf": os.environ.get("PYTORCH_ALLOC_CONF"),
             "wandb_id": tracker.wandb_id,
         }
         record_session(self.run_dir, run, session)
@@ -555,6 +557,7 @@ def _validate_settings(config: TrainConfig) -> None:
 
 def train(config: TrainConfig, clock: Callable[[], float] = time.monotonic) -> dict[str, Any]:
     """Train or continue the run in ``config.run_dir`` and return its totals."""
+    prefer_expandable_segments()
     with process_group(config.device) as process:
         return Trainer(config, process, clock).run()
 

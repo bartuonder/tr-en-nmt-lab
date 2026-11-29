@@ -1,7 +1,9 @@
+import os
+
 import pytest
 import torch
 
-from nmt.runtime import autocast, resolve_device
+from nmt.runtime import autocast, prefer_expandable_segments, resolve_device
 
 
 def test_cpu_can_always_be_chosen() -> None:
@@ -32,3 +34,19 @@ def test_autocast_follows_the_precision(precision: str, dtype: torch.dtype) -> N
 
     with autocast(torch.device("cpu"), precision):
         assert (a @ a).dtype == dtype
+
+
+@pytest.mark.parametrize(
+    ("preset", "expected"),
+    [(None, "expandable_segments:True"), ("max_split_size_mb:64", "max_split_size_mb:64")],
+)
+def test_the_allocator_setting_respects_the_user(
+    monkeypatch: pytest.MonkeyPatch, preset: str | None, expected: str
+) -> None:
+    monkeypatch.setenv("PYTORCH_ALLOC_CONF", preset or "")
+    if preset is None:
+        monkeypatch.delenv("PYTORCH_ALLOC_CONF")
+
+    prefer_expandable_segments()
+
+    assert os.environ["PYTORCH_ALLOC_CONF"] == expected
