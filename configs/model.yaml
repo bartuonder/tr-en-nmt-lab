@@ -1,0 +1,9 @@
+# Starting recipe. vocab_size is replaced by the tokenizer's size when training.
+vocab_size: 8000
+d_model: 512
+ffn_dim: 1024
+heads: 4
+encoder_layers: 6
+decoder_layers: 6
+dropout: 0.3
+max_positions: 1024

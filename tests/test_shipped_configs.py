@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from nmt.config import load_config
+from nmt.model import ModelConfig
 from nmt.tokenizer import TokenizerSweepConfig
 from nmt.toy import ToyConfig
 from nmt.wmt16 import DataConfig
@@ -10,6 +11,7 @@ from nmt.wmt16 import DataConfig
 CONFIGS = Path(__file__).parents[1] / "configs"
 SCHEMAS = {
     "data.yaml": DataConfig,
+    "model.yaml": ModelConfig,
     "tokenizer.yaml": TokenizerSweepConfig,
     "toy.yaml": ToyConfig,
 }
