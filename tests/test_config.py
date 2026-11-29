@@ -195,6 +195,37 @@ def test_invalid_file_is_rejected(tmp_path: Path, text: str) -> None:
         load_config(Experiment, write_yaml(tmp_path, text))
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "name: a\nname: b\n",
+        "name: run\noptim:\n  lr: 0.1\n  lr: 0.2\n",
+        "name: run\noptim: {lr: 0.1, 'lr': 0.2}\n",
+    ],
+)
+def test_duplicate_yaml_keys_are_rejected(tmp_path: Path, text: str) -> None:
+    with pytest.raises(ConfigError, match="duplicate key"):
+        load_config(Experiment, write_yaml(tmp_path, text))
+
+
+def test_duplicate_key_in_override_is_rejected() -> None:
+    with pytest.raises(ConfigError, match="duplicate key"):
+        load_config(Experiment, overrides=["name=run", "optim={lr: 0.1, lr: 0.2}"])
+
+
+def test_merged_keys_can_still_be_overridden(tmp_path: Path) -> None:
+    @dataclass
+    class Pair:
+        train: Optim
+        distill: Optim
+
+    text = "train: &base {lr: 0.1, warmup_steps: 5}\ndistill:\n  <<: *base\n  lr: 0.3\n"
+
+    config = load_config(Pair, write_yaml(tmp_path, text))
+
+    assert config.distill == Optim(lr=0.3, warmup_steps=5)
+
+
 def test_invalid_override_yaml_is_rejected() -> None:
     with pytest.raises(ConfigError, match="invalid YAML"):
         load_config(Experiment, overrides=["name=[unclosed"])

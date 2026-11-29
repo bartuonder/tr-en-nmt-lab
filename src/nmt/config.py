@@ -19,7 +19,22 @@ class ConfigError(ValueError):
 
 
 class _Loader(yaml.SafeLoader):
-    pass
+    # Checked while composing, before merge keys are expanded: overriding a merged key is
+    # legitimate, writing the same key twice is not.
+    def compose_mapping_node(self, anchor: str | None) -> yaml.MappingNode:
+        node = super().compose_mapping_node(anchor)
+        seen = set()
+        for key_node, _ in node.value:
+            if not isinstance(key_node, yaml.ScalarNode):
+                continue
+            key = (key_node.tag, key_node.value)
+            if key in seen:
+                raise yaml.MarkedYAMLError(
+                    problem=f"duplicate key {key_node.value!r}",
+                    problem_mark=key_node.start_mark,
+                )
+            seen.add(key)
+        return node
 
 
 # PyYAML follows YAML 1.1, which reads "1e-4" as a string.
