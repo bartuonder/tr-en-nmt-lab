@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import sentencepiece as spm
 
-from nmt.files import read_lines, sha256_file
+from nmt.files import read_lines, sha256_file, write_lines
 from nmt.tokenizer import (
     BOS_ID,
     EOS_ID,
@@ -11,6 +11,8 @@ from nmt.tokenizer import (
     UNK_ID,
     Tokenizer,
     TokenizerConfig,
+    TokenizerSweepConfig,
+    run_tokenizer_sweep,
     tokenization_stats,
     train_tokenizer,
 )
@@ -111,3 +113,26 @@ def test_statistics_measure_fertility_unknowns_and_round_trips(tokenizer: Tokeni
         "unknown_pieces": 1,
         "round_trip_exact_lines": 1,
     }
+
+
+def test_sweep_reports_one_row_per_tokenizer(corpus: list[Path], tmp_path: Path) -> None:
+    data = corpus[0].parent
+    for language, path in zip(("tr", "en"), corpus, strict=True):
+        write_lines(data / f"valid.{language}", read_lines(path)[:20])
+    config = TokenizerSweepConfig(
+        data_dir=str(data), out_dir=str(tmp_path), vocab_sizes=[80, 90], num_threads=2
+    )
+
+    stats = run_tokenizer_sweep(config)
+
+    rows = stats["tokenizers"]
+    assert [row["name"] for row in rows] == ["bpe_80", "bpe_90", "unigram_80", "unigram_90"]
+    for row in rows:
+        model = tmp_path / f"{row['name']}.model"
+        assert row["model_sha256"] == sha256_file(model)
+        assert Tokenizer(model).vocab_size == row["vocab_size"]
+        assert row["fertility_source"] >= 1 and row["fertility_target"] >= 1
+        assert row["unknown_pieces_source"] == row["unknown_pieces_target"] == 0
+    assert stats["inputs"]["train.tr"] == sha256_file(corpus[0])
+    assert stats["valid_lines"] == 20
+    assert stats["git_commit"]

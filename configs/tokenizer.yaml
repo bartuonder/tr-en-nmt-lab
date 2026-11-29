@@ -1,0 +1,11 @@
+data_dir: data/wmt16_tr_en
+out_dir: data/tokenizers
+stats_path: results/tokenizer_stats.json
+
+# Every combination is trained.
+model_types: [bpe, unigram]
+vocab_sizes: [8000, 16000, 32000]
+
+character_coverage: 1.0
+seed: 1
+num_threads: 8

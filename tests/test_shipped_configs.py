@@ -3,11 +3,16 @@ from pathlib import Path
 import pytest
 
 from nmt.config import load_config
+from nmt.tokenizer import TokenizerSweepConfig
 from nmt.toy import ToyConfig
 from nmt.wmt16 import DataConfig
 
 CONFIGS = Path(__file__).parents[1] / "configs"
-SCHEMAS = {"data.yaml": DataConfig, "toy.yaml": ToyConfig}
+SCHEMAS = {
+    "data.yaml": DataConfig,
+    "tokenizer.yaml": TokenizerSweepConfig,
+    "toy.yaml": ToyConfig,
+}
 
 
 def test_every_config_has_a_schema() -> None:
