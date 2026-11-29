@@ -8,7 +8,7 @@ valid_target: data/iwslt14_de_en/valid.en
 cache_dir: data/cache
 
 seed: 1
-updates: 24000
+updates: 40000
 max_tokens: 8000
 
 validation:
