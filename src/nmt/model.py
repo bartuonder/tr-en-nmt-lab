@@ -78,6 +78,45 @@ class FeedForward(nn.Sequential):
         )
 
 
+@dataclass
+class LayerCache:
+    """Keys and values of one decoder layer, split into heads."""
+
+    memory_key: Tensor
+    memory_value: Tensor
+    key: Tensor | None = None
+    value: Tensor | None = None
+
+    def extend(self, key: Tensor, value: Tensor) -> tuple[Tensor, Tensor]:
+        if self.key is not None:
+            key = torch.cat([self.key, key], dim=2)
+            value = torch.cat([self.value, value], dim=2)
+        self.key, self.value = key, value
+        return key, value
+
+
+@dataclass
+class DecoderState:
+    memory_mask: Tensor
+    layers: list[LayerCache]
+    length: int = 0
+
+    def select(self, rows: Tensor, memory: bool = True) -> None:
+        """Keep the given batch rows, in order; repeats are allowed.
+
+        Pass ``memory=False`` if every row keeps its source sentence, as when beams reorder.
+        """
+        if memory:
+            self.memory_mask = self.memory_mask.index_select(0, rows)
+        for layer in self.layers:
+            if layer.key is not None:
+                layer.key = layer.key.index_select(0, rows)
+                layer.value = layer.value.index_select(0, rows)
+            if memory:
+                layer.memory_key = layer.memory_key.index_select(0, rows)
+                layer.memory_value = layer.memory_value.index_select(0, rows)
+
+
 class EncoderLayer(nn.Module):
     def __init__(self, config: ModelConfig) -> None:
         super().__init__()
@@ -107,13 +146,17 @@ class DecoderLayer(nn.Module):
         self.feed_forward = FeedForward(d, config.ffn_dim, config.dropout)
         self.dropout = nn.Dropout(config.dropout)
 
-    def forward(self, x: Tensor, memory: Tensor, memory_mask: Tensor) -> Tensor:
+    def forward(self, x: Tensor, cache: LayerCache, memory_mask: Tensor, step: bool) -> Tensor:
+        """With ``step``, ``x`` is the next position and follows those already in ``cache``."""
         normed = self.self_attention_norm(x)
         key, value = self.self_attention.keys_values(normed)
-        x = x + self.dropout(self.self_attention(normed, key, value, causal=True))
-        key, value = self.cross_attention.keys_values(memory)
+        if step:
+            key, value = cache.extend(key, value)
+        # A single new position may attend to every cached one, so it takes no causal mask.
+        x = x + self.dropout(self.self_attention(normed, key, value, causal=not step))
         normed = self.cross_attention_norm(x)
-        x = x + self.dropout(self.cross_attention(normed, key, value, memory_mask))
+        attended = self.cross_attention(normed, cache.memory_key, cache.memory_value, memory_mask)
+        x = x + self.dropout(attended)
         return x + self.dropout(self.feed_forward(self.feed_forward_norm(x)))
 
 
@@ -151,10 +194,24 @@ class Transformer(nn.Module):
 
     def decode(self, target_input: Tensor, memory: Tensor, memory_mask: Tensor) -> Tensor:
         # The causal mask alone is enough: padding is on the right, so it is never attended to.
+        state = self.start_decoding(memory, memory_mask)
         x = self._embed(target_input)
-        for layer in self.decoder:
-            x = layer(x, memory, memory_mask)
+        for layer, cache in zip(self.decoder, state.layers, strict=True):
+            x = layer(x, cache, state.memory_mask, step=False)
         return self._project(self.decoder_norm(x))
+
+    def start_decoding(self, memory: Tensor, memory_mask: Tensor) -> DecoderState:
+        """Compute the cross-attention keys and values once for the whole translation."""
+        layers = [LayerCache(*layer.cross_attention.keys_values(memory)) for layer in self.decoder]
+        return DecoderState(memory_mask, layers)
+
+    def decode_step(self, tokens: Tensor, state: DecoderState) -> Tensor:
+        """Append one token per row and return the logits of the following token."""
+        x = self._embed(tokens.unsqueeze(1), start=state.length)
+        for layer, cache in zip(self.decoder, state.layers, strict=True):
+            x = layer(x, cache, state.memory_mask, step=True)
+        state.length += 1
+        return self._project(self.decoder_norm(x[:, 0]))
 
     def _embed(self, ids: Tensor, start: int = 0) -> Tensor:
         end = start + ids.size(1)
