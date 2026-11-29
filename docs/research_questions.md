@@ -72,8 +72,8 @@ two are closely tied.
   the same order.
 - **RQ3:** Spearman's rank correlation between source-side fertility on the validation set
   (`results/tokenizer_stats.json`) and chrF++ over the six configurations, with a two-sided exact
-  permutation p-value. With six points the test has little power, and a correlation cannot be
-  attributed to fertility rather than to vocabulary size.
+  permutation p-value, read at the 0.05 level. With six points the test has little power, and a
+  correlation cannot be attributed to fertility rather than to vocabulary size.
 - All comparisons are reported, whatever their outcome.
 
 ## Secondary analyses
