@@ -1,0 +1,553 @@
+"""Answer the research questions of the tokenizer study from its results files.
+
+The rules implemented here are the ones fixed in ``docs/research_questions.md``.
+"""
+
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from nmt.evaluate import paired_bootstrap, score
+from nmt.files import read_lines, sha256_file
+from nmt.stats import mean_std, pooled_std, spearman, spearman_p_value
+
+Run = dict[str, Any]
+
+ALGORITHMS = ("bpe", "unigram")
+BUCKETS = ((1, 10, "1-10"), (11, 20, "11-20"), (21, 30, "21-30"), (31, 40, "31-40"))
+LONGEST_BUCKET = "41+"
+ALPHA = 0.05
+
+
+def analyse(
+    runs: Sequence[Run], replicas: Sequence[Run], references: Sequence[Run]
+) -> dict[str, Any]:
+    """Combine the seed-1 runs, the runs with further seeds and the reference systems."""
+    seed_one = [run for run in runs if run["seed"] == 1]
+    everything = [*runs, *replicas]
+    top = top_configurations(seed_one, 2)
+    seeds = [_seed_summary(everything, name) for name in top]
+    if any(entry["seeds"] < 2 for entry in seeds):
+        raise ValueError(f"further seeds of {', '.join(top)} are needed")
+    noise = pooled_std([entry["test_chrf_std"] for entry in seeds])
+    first, second = (_find(seed_one, name) for name in top)
+    teacher = select_teacher(everything, top)
+    systems = [_by_name(everything, teacher["run"]), *references]
+    return {
+        "top_two": top,
+        "seeds": seeds,
+        "seed_noise": noise,
+        "top_two_comparison": {split: compare(first, second, split) for split in ("valid", "test")},
+        "research_questions": research_questions(seed_one, noise),
+        "teacher": teacher,
+        "references": [
+            {key: system[key] for key in ("name", "model_id", "revision", "license")}
+            | {split: system[split]["metrics"] for split in ("valid", "test")}
+            for system in references
+        ],
+        "length_buckets": [
+            {"system": system["name"], "buckets": length_buckets(system, "test")}
+            for system in systems
+        ],
+    }
+
+
+def top_configurations(runs: Sequence[Run], count: int) -> list[str]:
+    """Return the tokenizers with the highest validation chrF++ at seed 1."""
+    ranked = sorted(
+        (run for run in runs if run["seed"] == 1),
+        key=lambda run: _metric(run, "valid", "chrf"),
+        reverse=True,
+    )
+    return [run["tokenizer_name"] for run in ranked[:count]]
+
+
+def select_teacher(runs: Sequence[Run], candidates: Sequence[str]) -> dict[str, Any]:
+    """Best mean validation chrF++ among the candidates, then its best seed on validation."""
+    means = {
+        name: mean_std([_metric(r, "valid", "chrf") for r in runs if r["tokenizer_name"] == name])[
+            0
+        ]
+        for name in candidates
+    }
+    configuration = max(means, key=means.__getitem__)
+    best = max(
+        (run for run in runs if run["tokenizer_name"] == configuration),
+        key=lambda run: _metric(run, "valid", "chrf"),
+    )
+    return {
+        "configuration": configuration,
+        "run": best["name"],
+        "valid_chrf_means": means,
+        "valid_chrf": _metric(best, "valid", "chrf"),
+        "test_chrf": _metric(best, "test", "chrf"),
+        "test_bleu": _metric(best, "test", "bleu"),
+    }
+
+
+def compare(a: Run, b: Run, split: str) -> dict[str, Any]:
+    """Paired bootstrap of the stored outputs of two runs; deltas are ``b`` minus ``a``."""
+    references = _checked_lines(a[split], "reference")
+    if a[split]["reference_sha256"] != b[split]["reference_sha256"]:
+        raise ValueError(f"{a['name']} and {b['name']} were scored against different references")
+    outputs = [_checked_lines(run[split], "hypotheses") for run in (a, b)]
+    result = paired_bootstrap(outputs[0], outputs[1], references)
+    comparison: dict[str, Any] = {"a": a["name"], "b": b["name"], "split": split}
+    for metric in ("chrf", "bleu"):
+        measured = result[metric]
+        for run, key in ((a, "baseline"), (b, "system")):
+            if abs(measured[key] - _metric(run, split, metric)) > 1e-6:
+                raise ValueError(f"{run['name']}: stored {metric} does not match its output")
+        comparison[f"{metric}_a"] = measured["baseline"]
+        comparison[f"{metric}_b"] = measured["system"]
+        comparison[f"{metric}_delta"] = measured["system"] - measured["baseline"]
+        comparison[f"{metric}_p"] = measured["p_value"]
+        comparison[f"{metric}_signature"] = measured["signature"]
+    return comparison
+
+
+def verdict(delta: float, p: float, threshold: float, noise: float) -> dict[str, Any]:
+    """Supported only if the test passes and the difference exceeds twice the seed noise."""
+    return {
+        "threshold": threshold,
+        "noise": noise,
+        "supported": p < threshold and abs(delta) > 2 * noise,
+    }
+
+
+def research_questions(runs: Sequence[Run], noise: float) -> dict[str, Any]:
+    by_config = {(run["model_type"], run["vocab_size"]): run for run in runs if run["seed"] == 1}
+    sizes = sorted({size for _, size in by_config})
+
+    def judged(a: Run, b: Run, threshold: float) -> dict[str, Any]:
+        result = compare(a, b, "test")
+        return result | verdict(result["chrf_delta"], result["chrf_p"], threshold, noise)
+
+    rq1 = [
+        {"vocab_size": size}
+        | judged(by_config["bpe", size], by_config["unigram", size], ALPHA / len(sizes))
+        for size in sizes
+    ]
+    pairs = [(sizes[0], sizes[1]), (sizes[1], sizes[2]), (sizes[0], sizes[2])]
+    comparisons = [
+        {"model_type": kind, "smaller": small, "larger": large}
+        | judged(
+            by_config[kind, small], by_config[kind, large], ALPHA / (len(pairs) * len(ALGORITHMS))
+        )
+        for kind in ALGORITHMS
+        for small, large in pairs
+    ]
+    ranking = {
+        kind: sorted(sizes, key=lambda s: _metric(by_config[kind, s], "test", "chrf"), reverse=True)
+        for kind in ALGORITHMS
+    }
+    ordered = [by_config[kind, size] for kind in ALGORITHMS for size in sizes]
+    fertility = [run["fertility_source"] for run in ordered]
+    rq3 = {}
+    for split in ("test", "valid"):
+        values = [_metric(run, split, "chrf") for run in ordered]
+        rq3[split] = {
+            "n": len(ordered),
+            "rho": spearman(fertility, values),
+            "p": spearman_p_value(fertility, values),
+        }
+    rq3["points"] = [
+        {
+            "tokenizer": run["tokenizer_name"],
+            "fertility_source": run["fertility_source"],
+            "valid_chrf": _metric(run, "valid", "chrf"),
+            "test_chrf": _metric(run, "test", "chrf"),
+        }
+        for run in ordered
+    ]
+    return {
+        "rq1": rq1,
+        "rq2": {
+            "comparisons": comparisons,
+            "ranking": ranking,
+            "consistent": ranking["bpe"] == ranking["unigram"],
+        },
+        "rq3": rq3,
+    }
+
+
+def bucket_label(words: int) -> str:
+    for low, high, label in BUCKETS:
+        if low <= words <= high:
+            return label
+    return LONGEST_BUCKET
+
+
+def length_buckets(run: Run, split: str) -> list[dict[str, Any]]:
+    """Score the sentences of each source length range as their own corpus."""
+    sources = _checked_lines(run[split], "source")
+    references = _checked_lines(run[split], "reference")
+    hypotheses = _checked_lines(run[split], "hypotheses")
+    labels = [bucket_label(len(line.split())) for line in sources]
+    rows = []
+    for label in [*(b[2] for b in BUCKETS), LONGEST_BUCKET]:
+        chosen = [i for i, found in enumerate(labels) if found == label]
+        row: dict[str, Any] = {"bucket": label, "sentences": len(chosen)}
+        if chosen:
+            metrics = score([hypotheses[i] for i in chosen], [references[i] for i in chosen])
+            row |= {key: metrics[key]["score"] for key in ("bleu", "chrf")}
+        else:
+            row |= {"bleu": None, "chrf": None}
+        rows.append(row)
+    return rows
+
+
+def _checked_lines(scored: dict[str, Any], key: str) -> list[str]:
+    path = Path(scored[key])
+    if sha256_file(path) != scored[f"{key}_sha256"]:
+        raise ValueError(f"{path} does not match the checksum in the results")
+    return read_lines(path)
+
+
+def _metric(run: Run, split: str, metric: str) -> float:
+    return run[split]["metrics"][metric]["score"]
+
+
+def _find(runs: Sequence[Run], tokenizer: str) -> Run:
+    return next(run for run in runs if run["tokenizer_name"] == tokenizer)
+
+
+def _by_name(runs: Sequence[Run], name: str) -> Run:
+    return next(run for run in runs if run["name"] == name)
+
+
+def _seed_summary(runs: Sequence[Run], tokenizer: str) -> dict[str, Any]:
+    chosen = sorted(
+        (run for run in runs if run["tokenizer_name"] == tokenizer), key=lambda r: r["seed"]
+    )
+    summary: dict[str, Any] = {
+        "configuration": tokenizer,
+        "seeds": len(chosen),
+        "runs": [run["name"] for run in chosen],
+    }
+    for split in ("valid", "test"):
+        for metric in ("chrf", "bleu"):
+            mean, std = mean_std([_metric(run, split, metric) for run in chosen])
+            summary[f"{split}_{metric}_mean"], summary[f"{split}_{metric}_std"] = mean, std
+    return summary
+
+
+def markdown_analysis(result: dict[str, Any]) -> str:
+    sections = [
+        _intro(),
+        _seeds_section(result),
+        _rq1_section(result),
+        _rq2_section(result),
+        _rq3_section(result),
+        _answers_section(result),
+        _teacher_section(result),
+        _reference_section(result),
+        _length_section(result),
+    ]
+    return "\n\n".join("\n".join(section) for section in sections) + "\n"
+
+
+def _table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
+    lines = [f"| {' | '.join(header)} |", "|---" * len(header) + "|"]
+    return lines + [f"| {' | '.join(row)} |" for row in rows]
+
+
+def _p(value: float) -> str:
+    return "<0.001" if value < 0.001 else f"{value:.3f}"
+
+
+def _size(size: int) -> str:
+    return f"{size // 1000}k"
+
+
+def _judgement(row: dict[str, Any]) -> str:
+    return "supported" if row["supported"] else "no difference detected"
+
+
+def _intro() -> list[str]:
+    return [
+        "# Tokenizer study: analysis",
+        "",
+        "Written by `scripts/analyze.py` from the files in `results/`. The questions, tests and",
+        "decision rules were fixed beforehand in `research_questions.md`.",
+    ]
+
+
+def _seeds_section(result: dict[str, Any]) -> list[str]:
+    rows = [
+        [
+            entry["configuration"],
+            str(entry["seeds"]),
+            *(
+                f"{entry[f'{key}_mean']:.2f} ± {entry[f'{key}_std']:.2f}"
+                for key in ("valid_chrf", "valid_bleu", "test_chrf", "test_bleu")
+            ),
+        ]
+        for entry in result["seeds"]
+    ]
+    noise = result["seed_noise"]
+    comparisons = [
+        [
+            split,
+            f"{c['chrf_delta']:+.2f}",
+            _p(c["chrf_p"]),
+            f"{c['bleu_delta']:+.2f}",
+            _p(c["bleu_p"]),
+        ]
+        for split, c in result["top_two_comparison"].items()
+    ]
+    first, second = result["top_two"]
+    return [
+        "## Replicated configurations",
+        "",
+        f"`{first}` and `{second}` have the highest validation chrF++ at seed 1 and were trained",
+        "with further seeds. Values are mean ± sample standard deviation.",
+        "",
+        *_table(
+            ["Configuration", "Seeds", "Valid chrF++", "Valid BLEU", "Test chrF++", "Test BLEU"],
+            rows,
+        ),
+        "",
+        f"Seed noise on test chrF++: s = {noise:.2f}. A difference is called supported only if",
+        f"its bootstrap p-value is below the threshold and it exceeds 2s = {2 * noise:.2f}.",
+        "",
+        f"Paired bootstrap of the seed-1 outputs, `{second}` minus `{first}`:",
+        "",
+        *_table(["Split", "Δ chrF++", "p", "Δ BLEU", "p"], comparisons),
+    ]
+
+
+def _rq1_section(result: dict[str, Any]) -> list[str]:
+    rows = result["research_questions"]["rq1"]
+    table = [
+        [
+            _size(row["vocab_size"]),
+            f"{row['chrf_a']:.2f}",
+            f"{row['chrf_b']:.2f}",
+            f"{row['chrf_delta']:+.2f}",
+            _p(row["chrf_p"]),
+            _judgement(row),
+        ]
+        for row in rows
+    ]
+    return [
+        "## RQ1: Unigram against BPE at equal vocabulary size",
+        "",
+        f"Test set, seed 1, threshold p < {rows[0]['threshold']:.4f}.",
+        "",
+        *_table(
+            ["Vocabulary", "BPE chrF++", "Unigram chrF++", "Δ (Unigram - BPE)", "p", "Verdict"],
+            table,
+        ),
+    ]
+
+
+def _rq2_section(result: dict[str, Any]) -> list[str]:
+    rq2 = result["research_questions"]["rq2"]
+    table = [
+        [
+            row["model_type"],
+            f"{_size(row['smaller'])} → {_size(row['larger'])}",
+            f"{row['chrf_a']:.2f} → {row['chrf_b']:.2f}",
+            f"{row['chrf_delta']:+.2f}",
+            _p(row["chrf_p"]),
+            _judgement(row),
+        ]
+        for row in rq2["comparisons"]
+    ]
+    rankings = [
+        f"- {kind}: {' > '.join(_size(size) for size in sizes)}"
+        for kind, sizes in rq2["ranking"].items()
+    ]
+    same = "the same order" if rq2["consistent"] else "different orders"
+    return [
+        "## RQ2: vocabulary size",
+        "",
+        f"Test set, seed 1, threshold p < {rq2['comparisons'][0]['threshold']:.4f}.",
+        "",
+        *_table(["Algorithm", "Sizes", "chrF++", "Δ", "p", "Verdict"], table),
+        "",
+        "Sizes ranked by test chrF++:",
+        "",
+        *rankings,
+        "",
+        f"The two algorithms rank the sizes in {same}.",
+    ]
+
+
+def _rq3_section(result: dict[str, Any]) -> list[str]:
+    rq3 = result["research_questions"]["rq3"]
+    points = [
+        [
+            point["tokenizer"],
+            f"{point['fertility_source']:.3f}",
+            f"{point['valid_chrf']:.2f}",
+            f"{point['test_chrf']:.2f}",
+        ]
+        for point in rq3["points"]
+    ]
+    correlations = [
+        [split, str(rq3[split]["n"]), f"{rq3[split]['rho']:+.2f}", _p(rq3[split]["p"])]
+        for split in ("test", "valid")
+    ]
+    return [
+        "## RQ3: source-side fertility and chrF++",
+        "",
+        *_table(["Tokenizer", "Source fertility", "Valid chrF++", "Test chrF++"], points),
+        "",
+        "Spearman rank correlation with a two-sided exact permutation test:",
+        "",
+        *_table(["Split", "n", "rho", "p"], correlations),
+    ]
+
+
+def _answers_section(result: dict[str, Any]) -> list[str]:
+    questions = result["research_questions"]
+    return [
+        "## What the data answer",
+        "",
+        f"- **RQ1.** {_answer_rq1(questions['rq1'])}",
+        f"- **RQ2.** {_answer_rq2(questions['rq2'])}",
+        f"- **RQ3.** {_answer_rq3(questions['rq3'])}",
+        "",
+        "Expectations written before the results:",
+        "",
+        f"- No significant BPE/Unigram difference: {_expectation_one(questions['rq1'])}",
+        "- Quality improves with vocabulary size at least up to 16k: "
+        f"{_expectation_two(questions['rq2'])}",
+        "",
+        "Limits: one training corpus, one seed for most configurations, and a seed noise",
+        "estimate from two configurations only. The bootstrap covers the choice of test",
+        "sentences, not the randomness of training.",
+    ]
+
+
+def _answer_rq1(rows: Sequence[dict[str, Any]]) -> str:
+    supported = [row for row in rows if row["supported"]]
+    if not supported:
+        return (
+            "No difference between Unigram and BPE was detected at any size. This does not show "
+            f"that they are equivalent: differences up to about {2 * rows[0]['noise']:.2f} chrF++ "
+            "cannot be told apart from seed noise here."
+        )
+    found = ", ".join(
+        f"{'Unigram' if row['chrf_delta'] > 0 else 'BPE'} higher at {_size(row['vocab_size'])} "
+        f"by {abs(row['chrf_delta']):.2f}"
+        for row in supported
+    )
+    rest = len(rows) - len(supported)
+    tail = f" No difference was detected at the other {rest} size(s)." if rest else ""
+    return f"Supported differences: {found}.{tail}"
+
+
+def _answer_rq2(rq2: dict[str, Any]) -> str:
+    supported = [row for row in rq2["comparisons"] if row["supported"]]
+    order = (
+        "Both algorithms rank the sizes alike"
+        if rq2["consistent"]
+        else "The algorithms rank the sizes differently"
+    )
+    if not supported:
+        return f"No effect of vocabulary size was detected in any of the six tests. {order}."
+    found = ", ".join(
+        f"{row['model_type']} {_size(row['smaller'])} → {_size(row['larger'])} "
+        f"({row['chrf_delta']:+.2f})"
+        for row in supported
+    )
+    return (
+        f"Supported differences in {len(supported)} of {len(rq2['comparisons'])} tests: "
+        f"{found}. {order}."
+    )
+
+
+def _answer_rq3(rq3: dict[str, Any]) -> str:
+    test = rq3["test"]
+    numbers = f"rho = {test['rho']:+.2f}, p = {_p(test['p'])}, n = {test['n']}"
+    if test["p"] >= ALPHA:
+        return (
+            f"No rank correlation between source fertility and test chrF++ was detected "
+            f"({numbers}). With six points the test has little power."
+        )
+    return (
+        f"Source fertility and test chrF++ are rank correlated ({numbers}). Fertility moves with "
+        "vocabulary size, so this cannot be attributed to fertility itself."
+    )
+
+
+def _expectation_one(rows: Sequence[dict[str, Any]]) -> str:
+    if any(row["supported"] for row in rows):
+        return "contradicted at one or more sizes."
+    return "not contradicted; no difference was detected."
+
+
+def _expectation_two(rq2: dict[str, Any]) -> str:
+    steps = [r for r in rq2["comparisons"] if (r["smaller"], r["larger"]) == (8000, 16000)]
+    parts = [
+        f"{row['model_type']} {row['chrf_delta']:+.2f} from 8k to 16k ({_judgement(row)})"
+        for row in steps
+    ]
+    return "; ".join(parts) + "."
+
+
+def _teacher_section(result: dict[str, Any]) -> list[str]:
+    teacher = result["teacher"]
+    means = ", ".join(f"{name} {value:.2f}" for name, value in teacher["valid_chrf_means"].items())
+    return [
+        "## Teacher for distillation",
+        "",
+        f"Configuration `{teacher['configuration']}` has the higher mean validation chrF++ over",
+        f"seeds ({means}). Its best seed on validation is the teacher: `{teacher['run']}`",
+        f"(validation chrF++ {teacher['valid_chrf']:.2f}; test chrF++ {teacher['test_chrf']:.2f},",
+        f"test BLEU {teacher['test_bleu']:.2f}). Test scores played no part in this choice.",
+    ]
+
+
+def _reference_section(result: dict[str, Any]) -> list[str]:
+    if not result["references"]:
+        return ["## Reference systems", "", "No reference system results are available."]
+    rows = [
+        [
+            system["name"],
+            f"`{system['model_id']}`",
+            system["license"],
+            *(
+                f"{system[split][metric]['score']:.2f}"
+                for split in ("valid", "test")
+                for metric in ("bleu", "chrf")
+            ),
+        ]
+        for system in result["references"]
+    ]
+    header = ["System", "Model", "License", "Valid BLEU", "Valid chrF++", "Test BLEU"]
+    return [
+        "## Reference systems",
+        "",
+        "Inference only, with the same metric settings. These systems are pretrained on far more",
+        "data than this study uses and are shown for orientation, not as competitors. Licenses are",
+        "as declared on the model pages.",
+        "",
+        *_table([*header, "Test chrF++"], rows),
+    ]
+
+
+def _length_section(result: dict[str, Any]) -> list[str]:
+    systems = result["length_buckets"]
+    counts = [str(row["sentences"]) for row in systems[0]["buckets"]]
+    labels = [row["bucket"] for row in systems[0]["buckets"]]
+    lines = [
+        "## Scores by source length",
+        "",
+        "Test set, grouped by the number of whitespace words of the Turkish source. Each group is",
+        "scored as its own corpus; the first system is the teacher.",
+    ]
+    for metric, title in (("chrf", "chrF++"), ("bleu", "BLEU")):
+        rows = [
+            [
+                system["system"],
+                *("-" if r[metric] is None else f"{r[metric]:.2f}" for r in system["buckets"]),
+            ]
+            for system in systems
+        ]
+        rows.insert(0, ["sentences", *counts])
+        lines += ["", f"{title}:", "", *_table(["System", *labels], rows)]
+    return lines
