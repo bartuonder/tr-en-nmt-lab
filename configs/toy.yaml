@@ -1,0 +1,8 @@
+out_dir: data/toy
+seed: 1
+vocab_words: 40
+min_words: 3
+max_words: 10
+train_pairs: 20000
+valid_pairs: 500
+test_pairs: 500
