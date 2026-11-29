@@ -88,3 +88,15 @@ def test_evaluation_results_are_included(tmp_path: Path) -> None:
     result = summarize_run(write_run(tmp_path / "run"), evaluations={"test": path})
 
     assert result["evaluations"]["test"]["metrics"]["bleu"]["score"] == 1.0
+
+
+def test_a_run_that_did_not_finish_is_marked_incomplete(tmp_path: Path) -> None:
+    run = write_run(tmp_path / "run")
+    assert summarize_run(run)["completed"]
+    (run / "summary.json").unlink()
+
+    result = summarize_run(run)
+
+    assert not result["completed"]
+    assert result["summary"] is None
+    assert result["updates"] == 40

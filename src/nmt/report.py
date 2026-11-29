@@ -16,7 +16,9 @@ def summarize_run(
 ) -> dict[str, Any]:
     """Collect speed, memory and quality of a run and extrapolate to planned update counts."""
     run = _read_json(run_dir / "run.json")
-    summary = _read_json(run_dir / "summary.json")
+    # Written only when a run reaches its last update.
+    summary_path = run_dir / "summary.json"
+    summary = _read_json(summary_path) if summary_path.exists() else None
     config = yaml.safe_load((run_dir / "config.yaml").read_text(encoding="utf-8"))
     latest = {}
     for line in (run_dir / "metrics.jsonl").read_text(encoding="utf-8").splitlines():
@@ -47,8 +49,9 @@ def summarize_run(
         "parameters": run["parameters"],
         "sessions": run["sessions"],
         "config": config,
+        "completed": summary is not None,
         "summary": summary,
-        "updates": summary["update"],
+        "updates": train[-1]["update"],
         "epochs": train[-1]["epoch"],
         "updates_per_second": speed,
         "target_tokens_per_second": rate("target_tokens_per_second"),
