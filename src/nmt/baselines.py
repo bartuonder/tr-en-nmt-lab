@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from nmt.files import read_lines, write_json
+from nmt.files import read_lines, sha256_file, write_json
 from nmt.provenance import git_commit
 from nmt.study_eval import EvaluationPlan, score_split
 
@@ -25,6 +25,8 @@ class Reference:
     name: str
     model_id: str
     revision: str
+    # SHA-256 of pytorch_model.bin at that revision.
+    weights_sha256: str
     # As declared on the model page.
     license: str
     source_language: str | None = None
@@ -36,12 +38,14 @@ REFERENCES = (
         "opus-mt-tr-en",
         "Helsinki-NLP/opus-mt-tr-en",
         "19c65427cc2af5f191337d4899e0348c4af25902",
+        "e2b820f31c9348b0ae33d77ac23bd1686fa60a8afa0b9511bc7d9a35c125b534",
         "apache-2.0",
     ),
     Reference(
         "nllb-200-distilled-600M",
         "facebook/nllb-200-distilled-600M",
         "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+        "c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42",
         "cc-by-nc-4.0",
         "tur_Latn",
         "eng_Latn",
@@ -53,15 +57,24 @@ def load_translator(reference: Reference) -> Translate:
     """Load the pinned model. Needs the ``baselines`` dependency group."""
     # Imported here so that the rest of the project does not depend on this library.
     import torch
+    from huggingface_hub import hf_hub_download
     from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+    weights = hf_hub_download(reference.model_id, "pytorch_model.bin", revision=reference.revision)
+    if sha256_file(Path(weights)) != reference.weights_sha256:
+        raise ValueError(f"{reference.model_id}: weights do not match the pinned checksum")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     options = {"revision": reference.revision}
     if reference.source_language:
         options["src_lang"] = reference.source_language
     tokenizer = AutoTokenizer.from_pretrained(reference.model_id, **options)
+    # Otherwise the library may fetch converted weights from another, unpinned revision.
     model = AutoModelForSeq2SeqLM.from_pretrained(
-        reference.model_id, revision=reference.revision, dtype=torch.float32
+        reference.model_id,
+        revision=reference.revision,
+        use_safetensors=False,
+        dtype=torch.float32,
     )
     model = model.to(device).eval()
     generation: dict[str, Any] = {"num_beams": BEAM_SIZE, "max_new_tokens": MAX_NEW_TOKENS}

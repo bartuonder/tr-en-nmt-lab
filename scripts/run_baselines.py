@@ -10,6 +10,7 @@ from pathlib import Path
 # Downloads stay inside the repository directory, and nothing is reported back.
 os.environ.setdefault("HF_HOME", "data/huggingface")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 from nmt.baselines import REFERENCES, evaluate_reference, load_translator
 from nmt.study_eval import EvaluationPlan

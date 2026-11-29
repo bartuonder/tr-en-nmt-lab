@@ -7,7 +7,7 @@ from nmt.baselines import REFERENCES, Reference, evaluate_reference
 from nmt.files import read_lines, write_lines
 from nmt.study_eval import EvaluationPlan
 
-FAKE = Reference("fake-system", "org/model", "0" * 40, "mit")
+FAKE = Reference("fake-system", "org/model", "0" * 40, "1" * 64, "mit")
 
 
 @pytest.fixture
@@ -27,6 +27,7 @@ def test_both_reference_systems_are_pinned() -> None:
     assert [r.name for r in REFERENCES] == ["opus-mt-tr-en", "nllb-200-distilled-600M"]
     for reference in REFERENCES:
         assert len(reference.revision) == 40
+        assert len(reference.weights_sha256) == 64
         assert reference.license
     assert REFERENCES[1].source_language == "tur_Latn"
     assert REFERENCES[1].target_language == "eng_Latn"
