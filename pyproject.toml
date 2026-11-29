@@ -1,0 +1,63 @@
+[project]
+name = "tr-en-nmt-lab"
+version = "0.1.0"
+description = "Turkish-to-English neural machine translation with a from-scratch Transformer"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "datasets>=5.2",
+    "matplotlib>=3.11",
+    "numpy>=2.4",
+    "pyyaml>=6.0",
+    "sacrebleu>=2.6",
+    "sentencepiece>=0.2",
+    "tqdm>=4.70",
+    "wandb>=0.31",
+]
+
+# torch lives in two mutually exclusive groups so that CPU-only machines
+# skip the CUDA libraries while sharing one lockfile.
+[dependency-groups]
+cpu = ["torch>=2.14,<2.15"]
+gpu = ["torch>=2.14,<2.15"]
+dev = ["pytest>=9.2", "ruff>=0.17"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev", "gpu"]
+conflicts = [[{ group = "cpu" }, { group = "gpu" }]]
+environments = ["sys_platform == 'linux'"]
+
+[tool.uv.build-backend]
+module-name = "nmt"
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", group = "cpu" },
+    { index = "pytorch-cu126", group = "gpu" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+# CUDA 12 build: CTranslate2 wheels require CUDA 12.x libraries at runtime.
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-config", "--strict-markers"]

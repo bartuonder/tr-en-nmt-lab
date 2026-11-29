@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Anchored so that source modules with the same names are still tracked.
+/data/
+/runs/
+/checkpoints/
+wandb/
+*.pt
+
+.env
