@@ -1,0 +1,20 @@
+# Pipeline validation on IWSLT14 German-English (lowercased) with the default recipe.
+run_dir: runs/iwslt14
+tokenizer: data/iwslt14_de_en/bpe_10000.model
+train_source: data/iwslt14_de_en/train.de
+train_target: data/iwslt14_de_en/train.en
+valid_source: data/iwslt14_de_en/valid.de
+valid_target: data/iwslt14_de_en/valid.en
+cache_dir: data/cache
+
+seed: 1
+updates: 24000
+max_tokens: 8000
+
+validation:
+  every: 1000
+log_every: 100
+
+device: cuda
+precision: bf16
+wandb: offline

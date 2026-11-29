@@ -16,7 +16,11 @@ SCHEMAS = {
     "tokenizer.yaml": TokenizerSweepConfig,
     "toy.yaml": ToyConfig,
 }
-RECIPES = {"overfit.yaml": TrainConfig, "toy_train.yaml": TrainConfig}
+RECIPES = {
+    "iwslt14.yaml": TrainConfig,
+    "overfit.yaml": TrainConfig,
+    "toy_train.yaml": TrainConfig,
+}
 
 
 def test_every_config_has_a_schema() -> None:
