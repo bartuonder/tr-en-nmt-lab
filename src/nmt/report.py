@@ -20,13 +20,8 @@ def summarize_run(
     summary_path = run_dir / "summary.json"
     summary = _read_json(summary_path) if summary_path.exists() else None
     config = yaml.safe_load((run_dir / "config.yaml").read_text(encoding="utf-8"))
-    latest = {}
-    for line in (run_dir / "metrics.jsonl").read_text(encoding="utf-8").splitlines():
-        record = json.loads(line)
-        # A resumed run repeats updates after its checkpoint; the later record counts.
-        latest[record["kind"], record["update"]] = record
-    train = [latest[key] for key in sorted(latest) if key[0] == "train"]
-    valid = [latest[key] for key in sorted(latest) if key[0] == "valid"]
+    records = read_records(run_dir)
+    train, valid = latest_records(records, "train"), latest_records(records, "valid")
     # The first interval includes warm-up, so it is left out when there are others.
     previous = [record["update"] for record in train]
     intervals = list(zip(previous[:-1], train[1:], strict=True)) or [(0, train[0])]
@@ -79,6 +74,21 @@ def summarize_run(
     if evaluations:
         result["evaluations"] = {name: _read_json(path) for name, path in evaluations.items()}
     return result
+
+
+def read_records(run_dir: Path) -> list[dict[str, Any]]:
+    """Return every line of ``metrics.jsonl`` in the order written."""
+    text = (run_dir / "metrics.jsonl").read_text(encoding="utf-8")
+    return [json.loads(line) for line in text.splitlines()]
+
+
+def latest_records(records: Sequence[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+    """Return one record per update, in update order.
+
+    A resumed run repeats the updates after its checkpoint; the later record counts.
+    """
+    latest = {record["update"]: record for record in records if record["kind"] == kind}
+    return [latest[update] for update in sorted(latest)]
 
 
 def _read_json(path: Path) -> Any:
