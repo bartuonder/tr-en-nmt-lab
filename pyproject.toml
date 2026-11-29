@@ -10,6 +10,7 @@ dependencies = [
     "pyarrow>=26",
     "pyyaml>=6.0",
     "sacrebleu>=2.6",
+    "sacremoses>=0.2",
     "sentencepiece>=0.2",
     "tqdm>=4.70",
     "wandb>=0.31",
