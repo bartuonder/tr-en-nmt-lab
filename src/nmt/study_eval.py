@@ -111,7 +111,7 @@ def evaluate_run(run_dir: Path, plan: EvaluationPlan, results_path: Path) -> dic
         )
         sources = read_lines(Path(plan.test_source))
         hypotheses = translate(model, tokenizer, sources, decode, plan.max_tokens)
-        result["test"] = _scored(run_dir, "test", plan, hypotheses)
+        result["test"] = score_split(run_dir, "test", plan, hypotheses)
         result["test"]["evaluation_commit"] = commit
         write_json(results_path, result)
         print(f"test: {_brief(result['test'])}", flush=True)
@@ -149,12 +149,13 @@ def _select(
         "length_penalty": chosen,
         "at_grid_edge": chosen in (min(plan.length_penalties), max(plan.length_penalties)),
     }
-    return selection, _scored(run_dir, "valid", plan, outputs[chosen])
+    return selection, score_split(run_dir, "valid", plan, outputs[chosen])
 
 
-def _scored(
+def score_split(
     run_dir: Path, split: str, plan: EvaluationPlan, hypotheses: list[str]
 ) -> dict[str, Any]:
+    """Write the output of one split under ``run_dir`` and score it against the plan."""
     source = Path(getattr(plan, f"{split}_source"))
     reference = Path(getattr(plan, f"{split}_reference"))
     references = read_lines(reference)
