@@ -57,6 +57,8 @@ src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# Turkish text is expected in strings and comments.
+allowed-confusables = ["\u0131"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
