@@ -1,0 +1,36 @@
+{
+  "git_commit": "e7bd2bc5d5c8f3789678887e1c5eb39343b86709",
+  "model": {
+    "vocab_size": 8000,
+    "d_model": 512,
+    "ffn_dim": 1024,
+    "heads": 4,
+    "encoder_layers": 6,
+    "decoder_layers": 6,
+    "dropout": 0.3,
+    "max_positions": 1024
+  },
+  "parameters": [
+    {
+      "vocab_size": 8000,
+      "embedding": 4096000,
+      "encoder": 12617728,
+      "decoder": 18927616,
+      "total": 35641344
+    },
+    {
+      "vocab_size": 16000,
+      "embedding": 8192000,
+      "encoder": 12617728,
+      "decoder": 18927616,
+      "total": 39737344
+    },
+    {
+      "vocab_size": 32000,
+      "embedding": 16384000,
+      "encoder": 12617728,
+      "decoder": 18927616,
+      "total": 47929344
+    }
+  ]
+}

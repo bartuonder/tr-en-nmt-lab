@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from nmt.model import ModelConfig, Transformer, count_parameters
 from nmt.wmt16 import PINNED, update_readme
 
 ROOT = Path(__file__).parents[1]
@@ -50,3 +51,12 @@ def test_every_tokenizer_of_the_study_is_recorded() -> None:
     assert names == [
         f"{kind}_{size}" for kind in ("bpe", "unigram") for size in (8000, 16000, 32000)
     ]
+
+
+def test_recorded_parameter_counts_match_the_model() -> None:
+    stats = load("parameter_counts.json")
+
+    for row in stats["parameters"]:
+        config = ModelConfig(**stats["model"] | {"vocab_size": row["vocab_size"]})
+        assert row["total"] == count_parameters(Transformer(config))
+    assert not stats["git_commit"].endswith("-dirty")
