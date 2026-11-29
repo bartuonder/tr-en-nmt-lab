@@ -20,6 +20,7 @@ RECIPES = {
     "iwslt14.yaml": TrainConfig,
     "overfit.yaml": TrainConfig,
     "toy_train.yaml": TrainConfig,
+    "train.yaml": TrainConfig,
 }
 
 
