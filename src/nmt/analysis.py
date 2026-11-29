@@ -3,6 +3,7 @@
 The rules implemented here are the ones fixed in ``docs/research_questions.md``.
 """
 
+import random
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -195,6 +196,22 @@ def length_buckets(run: Run, split: str) -> list[dict[str, Any]]:
             row |= {"bleu": None, "chrf": None}
         rows.append(row)
     return rows
+
+
+def sample_sentences(run: Run, split: str, count: int, seed: int) -> list[dict[str, Any]]:
+    """Draw sentences of a run for reading, in file order, with their 1-based line numbers."""
+    texts = {key: _checked_lines(run[split], key) for key in ("source", "reference", "hypotheses")}
+    total = len(texts["source"])
+    chosen = sorted(random.Random(seed).sample(range(total), min(count, total)))
+    return [
+        {
+            "line": index + 1,
+            "source": texts["source"][index],
+            "reference": texts["reference"][index],
+            "hypothesis": texts["hypotheses"][index],
+        }
+        for index in chosen
+    ]
 
 
 def _checked_lines(scored: dict[str, Any], key: str) -> list[str]:

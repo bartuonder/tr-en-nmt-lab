@@ -11,6 +11,7 @@ from nmt.analysis import (
     length_buckets,
     markdown_analysis,
     research_questions,
+    sample_sentences,
     select_teacher,
     top_configurations,
     verdict,
@@ -222,6 +223,23 @@ def test_the_analysis_is_written_from_its_numbers(
     assert "no difference detected" in text
     assert "cc-by-4.0" in text
     assert "None" not in text and "nan" not in text.split()
+
+
+def test_sampled_sentences_are_repeatable_and_complete(runs: list[dict]) -> None:
+    samples = sample_sentences(runs[0], "valid", 5, seed=0)
+
+    assert samples == sample_sentences(runs[0], "valid", 5, seed=0)
+    assert samples != sample_sentences(runs[0], "valid", 5, seed=1)
+    numbers = [sample["line"] for sample in samples]
+    assert numbers == sorted(set(numbers)) and len(numbers) == 5
+    hypotheses = Path(runs[0]["valid"]["hypotheses"]).read_text().splitlines()
+    for sample in samples:
+        assert sample["hypothesis"] == hypotheses[sample["line"] - 1]
+        assert sample["source"] and sample["reference"]
+
+
+def test_no_more_sentences_can_be_sampled_than_exist(runs: list[dict]) -> None:
+    assert len(sample_sentences(runs[0], "valid", 500, seed=0)) == 120
 
 
 def test_the_analysis_needs_replicated_runs(runs: list[dict]) -> None:
