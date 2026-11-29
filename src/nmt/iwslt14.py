@@ -49,12 +49,9 @@ def read_splits(archive: Path, max_words: int) -> dict[str, list[Pair]]:
             test += [(_clean(de), _clean(en)) for de, en in zip(*segments, strict=True)]
 
     pairs = [
-        (_clean(de), _clean(en))
-        for de, en in zip(*sides, strict=True)
-        if not de.startswith(_SKIPPED_TAGS)
-    ]
-    pairs = [
-        pair for pair in pairs if all(pair) and max(len(side.split()) for side in pair) <= max_words
+        pair
+        for pair in zip(*sides, strict=True)
+        if all(pair) and max(len(side.split()) for side in pair) <= max_words
     ]
     return {
         "train": [pair for number, pair in enumerate(pairs, start=1) if number % 23],
