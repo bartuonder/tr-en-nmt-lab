@@ -1,0 +1,191 @@
+{
+  "git_commit": "10b4a9f8652ffdf782eceda2b4a445fa6722fa40",
+  "run_dir": "runs/iwslt14",
+  "seed": 1,
+  "parameters": 36665344,
+  "sessions": [
+    {
+      "git_commit": "205a1685d13ccaf0bfe9294e3c2eeaa5d42adcf9",
+      "started": "2026-11-29T19:49:37+00:00",
+      "command": [
+        "/home/bartuonder/projects/nmt-workspace/tr-en-nmt-lab/src/nmt/train.py",
+        "--config",
+        "configs/iwslt14.yaml"
+      ],
+      "start_update": 0,
+      "world_size": 1,
+      "device": "NVIDIA GeForce RTX 4070 SUPER",
+      "python": "3.12.16",
+      "torch": "2.14.1+cu126",
+      "wandb_id": "xsnr7rsk"
+    },
+    {
+      "git_commit": "b571449f399274c7211773630c90d7a573fbf842",
+      "started": "2026-11-29T20:53:53+00:00",
+      "command": [
+        "/home/bartuonder/projects/nmt-workspace/tr-en-nmt-lab/src/nmt/train.py",
+        "--config",
+        "configs/iwslt14.yaml"
+      ],
+      "start_update": 20000,
+      "world_size": 1,
+      "device": "NVIDIA GeForce RTX 4070 SUPER",
+      "python": "3.12.16",
+      "torch": "2.14.1+cu126",
+      "wandb_id": "rr4ytint"
+    }
+  ],
+  "config": {
+    "run_dir": "runs/iwslt14",
+    "tokenizer": "data/iwslt14_de_en/bpe_10000.model",
+    "train_source": "data/iwslt14_de_en/train.de",
+    "train_target": "data/iwslt14_de_en/train.en",
+    "valid_source": "data/iwslt14_de_en/valid.de",
+    "valid_target": "data/iwslt14_de_en/valid.en",
+    "cache_dir": "data/cache",
+    "seed": 1,
+    "updates": 40000,
+    "max_tokens": 8000,
+    "accumulation": 1,
+    "model": {
+      "vocab_size": 10000,
+      "d_model": 512,
+      "ffn_dim": 1024,
+      "heads": 4,
+      "encoder_layers": 6,
+      "decoder_layers": 6,
+      "dropout": 0.3,
+      "max_positions": 1024
+    },
+    "optimizer": {
+      "peak_lr": 0.0005,
+      "warmup_updates": 4000,
+      "beta1": 0.9,
+      "beta2": 0.98,
+      "eps": 1e-09,
+      "weight_decay": 0.0001,
+      "clip_norm": 1.0,
+      "label_smoothing": 0.1
+    },
+    "validation": {
+      "every": 1000,
+      "bleu_sentences": 500,
+      "max_tokens": 4000,
+      "max_length": 256
+    },
+    "device": "cuda",
+    "precision": "bf16",
+    "threads": null,
+    "log_every": 100,
+    "save_minutes": 10.0,
+    "snapshot_every": 0,
+    "average_last": 0,
+    "wandb": "offline",
+    "wandb_project": "tr-en-nmt-lab"
+  },
+  "completed": false,
+  "summary": null,
+  "updates": 20800,
+  "epochs": 34.78260869565217,
+  "updates_per_second": 14.45914557739894,
+  "target_tokens_per_second": 100409.53383565901,
+  "tokens_per_second": 201228.8398569815,
+  "validation": {
+    "count": 20,
+    "mean_seconds": 4.302551022399894,
+    "final": {
+      "kind": "valid",
+      "update": 20000,
+      "loss": 2.8594426853588653,
+      "nll": 1.7336816217425726,
+      "ppl": 5.661458937123054,
+      "bleu": 32.28117806301043,
+      "chrf": 54.54951420951269,
+      "epoch": 33.44481605351171,
+      "seconds": 2.7647848309998153
+    }
+  },
+  "checkpoint_bytes": {
+    "best.pt": 146738792,
+    "last.pt": 440246581
+  },
+  "gpu_memory_used_mib": {
+    "first_sample": 1069,
+    "max": 7485,
+    "samples": 386
+  },
+  "evaluations": {
+    "valid": {
+      "git_commit": "10b4a9f8652ffdf782eceda2b4a445fa6722fa40",
+      "checkpoint": "runs/iwslt14/checkpoints/best.pt",
+      "checkpoint_sha256": "ee85816b43bdac485379d7df1b2225d22048cdcd449943adfb5348b8fa8b7f81",
+      "update": 16000,
+      "parameters": 36665344,
+      "tokenizer": "data/iwslt14_de_en/bpe_10000.model",
+      "tokenizer_sha256": "fde8d03366fa7f1eef8b910c36b00b06c3c748421ec77e047185fe40213e491e",
+      "source": "data/iwslt14_de_en/valid.de",
+      "source_sha256": "2e2568e2f6ca8a0965001dcc27d87cafc6563a4ef6a870d194eefb7cc55f4908",
+      "hypotheses": "runs/iwslt14/eval/valid.hyp",
+      "hypotheses_sha256": "939617322c907ab4053df6d101dc6a3e5c5f8709a3cf4ea901a4145566037776",
+      "sentences": 7582,
+      "decode": {
+        "beam_size": 5,
+        "length_penalty": 1.0,
+        "max_length": 256
+      },
+      "device": "cuda",
+      "precision": "fp32",
+      "seconds": 27.81625422400066,
+      "reference": "data/iwslt14_de_en/valid.en",
+      "reference_sha256": "42bc8a3cbbb3efb0ead2974f9fa44aeaedbb20fac4cd60f9468a4f5f2e75e25c",
+      "metrics": {
+        "bleu": {
+          "name": "BLEU",
+          "score": 31.736769160150793,
+          "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+        },
+        "chrf": {
+          "name": "chrF2++",
+          "score": 54.33802922047541,
+          "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+        }
+      }
+    },
+    "test": {
+      "git_commit": "10b4a9f8652ffdf782eceda2b4a445fa6722fa40",
+      "checkpoint": "runs/iwslt14/checkpoints/best.pt",
+      "checkpoint_sha256": "ee85816b43bdac485379d7df1b2225d22048cdcd449943adfb5348b8fa8b7f81",
+      "update": 16000,
+      "parameters": 36665344,
+      "tokenizer": "data/iwslt14_de_en/bpe_10000.model",
+      "tokenizer_sha256": "fde8d03366fa7f1eef8b910c36b00b06c3c748421ec77e047185fe40213e491e",
+      "source": "data/iwslt14_de_en/test.de",
+      "source_sha256": "eb66431d078ad8f49db2a84298fdad81170b30a80d41996dc8c80f541c928fe0",
+      "hypotheses": "runs/iwslt14/eval/test.hyp",
+      "hypotheses_sha256": "83d1909909ec9880c4e54b41c8866c046a3393ae188e81ebb76a5e194e1284f1",
+      "sentences": 6750,
+      "decode": {
+        "beam_size": 5,
+        "length_penalty": 1.0,
+        "max_length": 256
+      },
+      "device": "cuda",
+      "precision": "fp32",
+      "seconds": 25.27866545500001,
+      "reference": "data/iwslt14_de_en/test.en",
+      "reference_sha256": "3351e2055c6475ebf8a2e34e487d02da7942c39188eb0a405dcf72a73b1979f0",
+      "metrics": {
+        "bleu": {
+          "name": "BLEU",
+          "score": 31.775740630766098,
+          "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+        },
+        "chrf": {
+          "name": "chrF2++",
+          "score": 54.569993361376255,
+          "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+        }
+      }
+    }
+  }
+}
