@@ -233,6 +233,10 @@ validation sentences was used for all variants. Agreement falls as the penalty g
 | student 6+1 d512 | CTranslate2 float32 | 82 | 40.61 | 15.42 | 21 (19 to 29) |
 | student 6+1 d512 | CTranslate2 int8_float16 | 21 | 40.69 | 15.51 | 24 (23 to 26) |
 
+int8_float16 cut model size about four times but was slower than float32 for one-sentence latency
+in these measurements, by more than the spread of the passes for
+3 of 4 models.
+
 Latency measurements on this machine are noisy: between the passes of one variant p50 differs by
 19 % in the median variant and by up to
 45 %. Variants are ordered only where they differ by more. Within

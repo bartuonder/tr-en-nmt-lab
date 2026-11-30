@@ -9,8 +9,10 @@ from nmt.documents import (
     FACTS,
     check_documents,
     comparison,
+    latency_pairs,
     models_below_target,
     read,
+    slower_beyond_spread,
 )
 
 ROOT = Path(__file__).parents[1]
@@ -138,3 +140,13 @@ def test_the_two_bpe_differences_are_the_seed_pair_and_the_means() -> None:
     seeds = [read(f"results/runs/bpe_16000-d0.1-s{n}.json") for n in (1, 2, 3)]
     mean = sum(run["test"]["metrics"]["chrf"]["score"] for run in seeds) / 3
     assert FACTS["bpe_16k_32k_means"]() == pytest.approx(scores[1] - mean)
+
+
+def test_int8_float16_is_about_four_times_smaller_and_slower_than_float32() -> None:
+    pairs = latency_pairs("ct2-int8_float16")
+
+    assert len(pairs) == 4
+    for small, base in pairs:
+        assert 3.5 < base["size_mb"] / small["size_mb"] < 4.5
+        assert small["p50_ms"] > base["p50_ms"]
+    assert 0 < slower_beyond_spread("ct2-int8_float16") <= len(pairs)

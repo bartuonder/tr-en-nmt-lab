@@ -184,6 +184,10 @@ validation sentences was used for all variants. Agreement falls as the penalty g
 
 {{ table:benchmark }}
 
+int8_float16 cut model size about four times but was slower than float32 for one-sentence latency
+in these measurements, by more than the spread of the passes for
+{{ fact:int8_float16_slower }} of {{ fact:benchmarked_models }} models.
+
 Latency measurements on this machine are noisy: between the passes of one variant p50 differs by
 {{ fact:pass_spread_median | pct }} % in the median variant and by up to
 {{ fact:pass_spread_max | pct }} %. Variants are ordered only where they differ by more. Within

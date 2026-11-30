@@ -60,6 +60,10 @@ in [docs/analysis.md](docs/analysis.md).
 
 {{ table:benchmark }}
 
+int8_float16 cut model size about four times but was slower than float32 for one-sentence latency
+in these measurements, by more than the spread of the passes for
+{{ fact:int8_float16_slower }} of {{ fact:benchmarked_models }} models.
+
 Latency is one sentence at a time on the GPU. The clock was not fixed: between passes of one
 variant, p50 differs by {{ fact:pass_spread_median | pct }} % in the median variant and by up to
 {{ fact:pass_spread_max | pct }} %, so variants closer than that are not ranked. All variants,

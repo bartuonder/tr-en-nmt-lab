@@ -383,6 +383,21 @@ def _seed_mean_difference(first: str, second: str) -> float:
     return means[second] - means[first]
 
 
+def latency_pairs(engine: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """For every benchmarked model, its row in ``engine`` and in CTranslate2 float32."""
+    rows = {(row["model"], row["engine"]): row for row in read("rq4")["rows"]}
+    models = dict.fromkeys(model for model, _ in rows)
+    return [(rows[model, engine], rows[model, "ct2-float32"]) for model in models]
+
+
+def slower_beyond_spread(engine: str) -> int:
+    """Models for which ``engine`` has a higher p50 than float32 by more than either range."""
+    return sum(
+        row["p50_ms"] - base["p50_ms"] > max(row["p50_range_ms"], base["p50_range_ms"])
+        for row, base in latency_pairs(engine)
+    )
+
+
 def _spread_of_passes(pick: Callable[[list[float]], float]) -> float:
     return pick(sorted(row["p50_pass_spread"] for row in read("rq4")["rows"]))
 
@@ -396,6 +411,7 @@ FACTS: dict[str, Callable[[], Any]] = {
         "chrf_delta"
     ],
     "bpe_16k_32k_means": lambda: _seed_mean_difference("bpe_16000", "bpe_32000"),
+    "int8_float16_slower": lambda: slower_beyond_spread("ct2-int8_float16"),
     "models_below_target": models_below_target,
     "benchmarked_models": lambda: len(read("equivalence")["models"]),
     "greedy_min": lambda: _identical("greedy", min),
