@@ -56,6 +56,13 @@ legal advice.
 | Hugging Face packaging `wmt/wmt16` | Dataset card declares `license: unknown`. | unknown |
 | `Helsinki-NLP/opus-mt-tr-en` (reference only) | Model card declares `apache-2.0`. | as declared |
 | `facebook/nllb-200-distilled-600M` (reference only) | Model card declares `cc-by-nc-4.0` (non-commercial). | as declared |
+| `Unbabel/wmt22-comet-da` (metric only) | Model card and LICENSE file declare Apache-2.0. | as declared |
+| `FacebookAI/xlm-roberta-large` (configuration and tokenizer, for the metric) | Model card declares `mit`. | as declared |
+
+The metric files are downloaded by `metrics/score_comet.py` at fixed revisions and verified:
+`Unbabel/wmt22-comet-da` at `2760a223ac957f30acfb18c8aa649b01cf1d75f2`, checkpoint SHA-256
+`e213091cde220f97b89f8bdfa750c458cfea741ad62affb455b59900210ff2af`; `FacebookAI/xlm-roberta-large`
+at `c23d21b0620b635a76227c604d44e43a9f0ee389`.
 
 Check the terms yourself before redistributing data or models trained on it.
 

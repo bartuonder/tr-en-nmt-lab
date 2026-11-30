@@ -1,0 +1,28 @@
+# The learned metric needs older NumPy and transformers releases than the project, so it has its
+# own environment and lockfile. The main installation and CI do not include it.
+[project]
+name = "tr-en-nmt-metrics"
+version = "0.1.0"
+description = "Score stored translations with COMET"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "huggingface-hub>=0.36,<1.0",
+    # Versions 2.6.2 and 2.6.3 on PyPI were compromised releases.
+    "pytorch-lightning==2.6.6",
+    # torchmetrics 0.10 imports pkg_resources, which newer setuptools no longer ships.
+    "setuptools>=78.1.1,<81",
+    "torch>=2.14,<2.15",
+    "unbabel-comet==2.2.7",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
