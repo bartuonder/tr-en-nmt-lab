@@ -1,0 +1,55 @@
+# Start one server at a time, from the repository root:
+#   docker compose -f serving/compose.yaml --profile fastapi up --build --wait
+# Settings come from the environment; see serving/README.md.
+name: tr-en-nmt
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [gpu]
+
+x-bundles: &bundles
+  - ${NMT_BUNDLES:-../runs/serving}:/models:ro
+
+services:
+  fastapi:
+    <<: *gpu
+    profiles: [fastapi]
+    image: tr-en-nmt/fastapi:local
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      NMT_BUNDLE: /models/${NMT_MODEL:-student}
+      NMT_BATCHING: ${NMT_BATCHING:-micro}
+      NMT_MAX_BATCH: ${NMT_MAX_BATCH:-32}
+      NMT_MAX_WAIT_MS: ${NMT_MAX_WAIT_MS:-5}
+    volumes: *bundles
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  triton:
+    <<: *gpu
+    profiles: [triton]
+    image: tr-en-nmt/triton:local
+    build:
+      context: ..
+      dockerfile: serving/triton_repo/Dockerfile
+    environment:
+      NMT_BUNDLE: /models/${NMT_MODEL:-student}
+    volumes: *bundles
+    ports:
+      - "127.0.0.1:8100:8000"
+      - "127.0.0.1:8002:8002"
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
