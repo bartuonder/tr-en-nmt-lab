@@ -90,6 +90,29 @@ Limits: one training corpus, one seed for most configurations, and a seed noise
 estimate from two configurations only. The bootstrap covers the choice of test
 sentences, not the randomness of training.
 
+## chrF++ and BLEU
+
+The verdicts above use chrF++, as planned. The same test-set comparisons on BLEU, for
+comparison only:
+
+| Comparison | Δ chrF++ | p | Δ BLEU | p |
+|---|---|---|---|---|
+| Unigram - BPE at 8k | +0.01 | 0.407 | -0.24 | 0.106 |
+| Unigram - BPE at 16k | +0.08 | 0.213 | +0.07 | 0.279 |
+| Unigram - BPE at 32k | +0.53 | <0.001 | -0.03 | 0.349 |
+| bpe 8k → 16k | +0.01 | 0.391 | -0.22 | 0.131 |
+| bpe 16k → 32k | -0.84 | <0.001 | -0.37 | 0.040 |
+| bpe 8k → 32k | -0.83 | <0.001 | -0.59 | 0.003 |
+| unigram 8k → 16k | +0.08 | 0.190 | +0.09 | 0.228 |
+| unigram 16k → 32k | -0.39 | 0.009 | -0.46 | 0.009 |
+| unigram 8k → 32k | -0.30 | 0.023 | -0.37 | 0.045 |
+
+Of the 3 differences supported on chrF++, BLEU shows the same direction below the same threshold for 1: bpe 8k → 32k. It does not for: Unigram - BPE at 32k, bpe 16k → 32k.
+
+chrF++ matches characters and short word n-grams and weights recall above precision;
+BLEU matches whole words and counts precision. A difference seen by one metric only
+is weaker evidence about translation quality than one seen by both.
+
 ## Validation loss during training
 
 Seed 1. The loss is the negative log-likelihood per target token and can only be
