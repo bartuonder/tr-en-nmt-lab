@@ -146,7 +146,7 @@ def _cell(value: dict[str, float] | None, digits: int) -> str:
 def _header(results: Sequence[dict[str, Any]]) -> list[str]:
     first = results[0]
     device = first["device"] or {}
-    served = {r["model"]: f"{r['served_model']} ({r['compute_type']})" for r in results}
+    served = {r["model"]: f"`{r['served_model']}` ({r['compute_type']})" for r in results}
     repeats = max(r["repeat"] for r in results)
     return [
         "# Serving and load test",
@@ -157,7 +157,7 @@ def _header(results: Sequence[dict[str, Any]]) -> list[str]:
         "",
         f"- Hardware: {device.get('name', 'unknown')}, driver {device.get('driver', 'unknown')};",
         "  servers in Docker containers under WSL2, load generator on the same machine.",
-        "- Models: " + "; ".join(f"{name} = `{value}`" for name, value in served.items()) + ".",
+        "- Models: " + "; ".join(f"{name} = {value}" for name, value in served.items()) + ".",
         f"- Load: closed-loop clients, one validation sentence per request, "
         f"{first['warmup_seconds']} s warm-up excluded, {first['measured_seconds']} s measured,",
         f"  {repeats} repeats, each with a freshly started server; the order of the modes",
