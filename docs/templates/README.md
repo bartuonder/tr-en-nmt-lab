@@ -1,0 +1,154 @@
+<!-- Written from docs/templates/README.md by scripts/make_report.py. Edit the template. -->
+
+# Turkish to English neural machine translation
+
+A compact research-engineering study of Turkish to English translation with an encoder-decoder
+Transformer written from scratch in PyTorch, trained on the small WMT16 corpus. It asks how the
+tokenizer affects quality, how much quality distillation and quantization trade for speed, and
+what it takes to serve the result: training with a watchdog and resumable studies, a custom
+CTranslate2 converter, FastAPI and Triton servers, load tests, and results files behind every
+number below.
+
+The full account is in the [technical report](docs/report.md).
+
+## Key findings
+
+- **Tokenizer.** Vocabularies of 32k pieces did worse than smaller ones with BPE
+  ({{ fact:bpe_16k_32k | +.2f }} chrF++ from 16k to 32k). Unigram beat BPE only at 32k, by
+  {{ fact:unigram32k_chrf | +.2f }} chrF++ (p {{ fact:unigram32k_chrf_p }}), and **that advantage
+  disappears in BLEU**, where Unigram is {{ fact:unigram32k_bleu | abs.2f }} points *lower*
+  (p {{ fact:unigram32k_bleu_p }}).
+- **Teacher.** A longer run with higher dropout gained
+  {{ teacher_check#difference | +.2f }} validation chrF++ over the planned teacher and replaced it.
+  **Dropout and update count changed together, so the gain cannot be attributed to either.**
+- **Distillation.** It helped the two weakest students against the same models trained on real
+  data, and made no clear difference for the 6+2 student.
+- **Two of the three expectations written before the RQ4 results did not hold.** int8
+  quantization cost little, as expected. But the 6+2 and 6+1 students did not keep most of the
+  teacher's quality, and the 3+3 student did not lose the most.
+- **Export.** CTranslate2 reproduces the PyTorch model: greedy output was identical on all
+  sampled sentences. **Beam output missed the 95 % target for
+  {{ fact:models_below_target }} of {{ fact:benchmarked_models }} models, because the two
+  decoders stop a beam search by different rules.**
+- **Serving.** With many clients, batching served about ten times the requests of answering one
+  request at a time ({{ fact:rps_student_micro_64 | .0f }} and
+  {{ fact:rps_student_triton_64 | .0f }} against {{ fact:rps_student_none_64 | .0f }} requests per
+  second for the served student). Quantized output depends on which sentences share a batch.
+
+## Results
+
+Test set: newstest2016. BLEU and chrF++ are sacreBLEU scores on detokenized output.
+
+### Systems
+
+{{ table:systems }}
+
+The reference systems are shown for orientation: they were pretrained on far more data.
+
+### Tokenizer study
+
+{{ table:tokenizers }}
+
+Mean and standard deviation over seeds where a configuration has several. Tests and verdicts are
+in [docs/analysis.md](docs/analysis.md).
+
+### Quality, size and latency
+
+![Quality against latency](docs/figures/pareto.png)
+
+{{ table:benchmark }}
+
+Latency is one sentence at a time on the GPU. The clock was not fixed: between passes of one
+variant, p50 differs by {{ fact:pass_spread_median | pct }} % in the median variant and by up to
+{{ fact:pass_spread_max | pct }} %, so variants closer than that are not ranked. All variants,
+throughput and memory are in [docs/benchmark.md](docs/benchmark.md).
+
+### Serving
+
+Median over {{ fact:load_repeats }} repeats, with the lowest and highest repeat.
+
+{{ table:serving }}
+
+Details, including the identity check between the servers, are in
+[docs/serving.md](docs/serving.md).
+
+## Repository layout
+
+    configs/     data, tokenizer, model, training, study and serving settings (YAML)
+    src/nmt/     data, tokenizer, model, decoding, training, evaluation, distillation, export
+    scripts/     one script per pipeline step
+    serving/     FastAPI service, Triton model repository, compose file, load test
+    tests/       unit and integration tests
+    results/     JSON and CSV written by the runs behind every reported number
+    docs/        report, analysis documents, figures and document templates
+    release/     model card, upload script and demo application
+
+## Quickstart
+
+Requires Linux (or WSL2), [uv](https://docs.astral.sh/uv/) and `make`; Python 3.11 or 3.12.
+
+    make setup      # CUDA build of PyTorch; add TORCH_GROUP=cpu on a machine without a GPU
+    make lint
+    make test
+    make smoke      # trains a small model on a synthetic task on the CPU and checks its output
+
+With `TORCH_GROUP=cpu`, give the same setting to every `make` command.
+
+## Reproducing the results
+
+The recorded results were produced with one {{ environment#gpu.name }} under WSL2. Every command
+runs from the repository root. Times are those recorded in `results/`.
+
+{{ table:durations }}
+
+- Long steps belong in a detached session (for example `tmux`). Studies, distillation, the
+  benchmark and the load test continue where they stopped when started again.
+- A study does not evaluate a run again while its results file is complete. To reproduce from
+  scratch, move `results/` aside first; some tests check the recorded results and need it.
+- Each report records the commit it ran from and marks it `-dirty` if tracked files differ.
+  Commit regenerated documents before running further reports.
+- `make iwslt14` is a check of the training pipeline on IWSLT14 German to English and is not
+  needed for the later steps.
+- `make report` rebuilds the documents, including this README, and
+  `uv run python scripts/check_consistency.py` checks them against the results.
+- `make environment` records the software, hardware and Weights & Biases run ids in
+  `results/environment.json`. Each training run also records its commit, command, versions and
+  run id in its results file. Weights & Biases is used offline.
+
+## Serving
+
+[serving/README.md](serving/README.md) describes the FastAPI and Triton servers, their metrics,
+the load test, and a demo that needs no data:
+
+    make bundle                      # needs the trained and exported models
+    make serve SERVER=fastapi        # or SERVER=triton
+
+## Development
+
+    uv run pre-commit install    # run ruff on every commit, with the locked version
+
+## Limitations
+
+- **Small data.** About two hundred thousand news sentence pairs from one source; quality is far
+  below systems pretrained on more data, and the results may not transfer to larger corpora.
+- **One GPU.** Training code is prepared for several processes but was verified only with two
+  processes on the CPU; **multi-GPU scaling was not measured.**
+- **Tokenizer study scope.** One corpus, one direction, one seed for most configurations, and
+  dropout chosen on a single configuration. Tests cover the sampling of test sentences, not the
+  randomness of training.
+- The teacher differs from the study's choice in both dropout and update count; students have one
+  seed each and untuned settings.
+- Latency and load measurements come from one desktop machine under WSL2 without a fixed GPU
+  clock; the load generator ran on the same machine. CPU inference was not measured.
+- Servers have no authentication or TLS.
+
+## License and data
+
+No license has been chosen for the code or the model weights of this repository yet, so no right
+to reuse them is granted.
+
+The corpus is not redistributed. What its distributors state, and where no statement was found,
+is listed in [data/README.md](data/README.md): the SETimes parallel corpus is published as
+CC-BY-SA by its compiler, while no terms were found for the original articles or for the WMT16
+development and test sets. The reference models carry their own licenses
+(`facebook/nllb-200-distilled-600M` is non-commercial).
