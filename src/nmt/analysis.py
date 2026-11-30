@@ -3,6 +3,7 @@
 The rules implemented here are the ones fixed in ``docs/research_questions.md``.
 """
 
+import itertools
 import random
 from collections.abc import Sequence
 from pathlib import Path
@@ -338,9 +339,9 @@ def _grid_change(run: Run) -> dict[str, Any]:
         "penalty": run["selection"]["length_penalty"],
         "at_grid_edge": run["selection"]["at_grid_edge"],
     }
-    for split in ("valid", "test"):
-        change[f"original_{split}_chrf"] = first[split] and _metric(first, split, "chrf")
-        change[f"{split}_chrf"] = run[split] and _metric(run, split, "chrf")
+    for split, metric in itertools.product(("valid", "test"), ("chrf", "bleu")):
+        change[f"original_{split}_{metric}"] = first[split] and _metric(first, split, metric)
+        change[f"{split}_{metric}"] = run[split] and _metric(run, split, metric)
     return change
 
 
@@ -741,6 +742,7 @@ def _grid_section(result: dict[str, Any]) -> list[str]:
             + (" (end of grid)" if row["at_grid_edge"] else ""),
             f"{number(row['original_valid_chrf'])} → {number(row['valid_chrf'])}",
             f"{number(row['original_test_chrf'])} → {number(row['test_chrf'])}",
+            f"{number(row['original_test_bleu'])} → {number(row['test_bleu'])}",
         ]
         for row in changes
     ]
@@ -750,7 +752,12 @@ def _grid_section(result: dict[str, Any]) -> list[str]:
         "The grid was extended upward after most runs chose its end (see the plan). Every",
         "number above uses the extended grid; the change from the first grid was:",
         "",
-        *_table(["Run", "Length penalty", "Valid chrF++", "Test chrF++"], rows),
+        *_table(
+            ["Run", "Length penalty", "Valid chrF++", "Test chrF++", "Test BLEU"],
+            rows,
+        ),
+        "",
+        "The penalty is chosen by chrF++, so test BLEU can fall where chrF++ rises.",
     ]
 
 

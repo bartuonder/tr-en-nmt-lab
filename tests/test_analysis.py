@@ -301,6 +301,8 @@ def test_the_effect_of_the_longer_grid_is_listed(runs: list[dict], replicas: lis
     assert (row["original_penalty"], row["penalty"]) == (2.0, 3.2)
     assert row["valid_chrf"] - row["original_valid_chrf"] == pytest.approx(0.5)
     assert row["test_chrf"] - row["original_test_chrf"] == pytest.approx(0.5)
+    assert row["test_bleu"] - row["original_test_bleu"] == pytest.approx(0.5)
+    assert "Test BLEU" in text.split("## Length penalty grid")[1].split("##")[0]
     assert rows[runs[0]["name"]]["at_grid_edge"] is True
     assert "## Length penalty grid" in text and "3.2" in text
 

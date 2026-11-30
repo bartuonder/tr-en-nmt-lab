@@ -170,4 +170,6 @@ No rule above has been changed.
   the study, the dropout runs and the IWSLT14 run is selected again on its validation set with
   the same rule. The test set of a run is translated again only if its penalty changes. Results
   on the original grid are kept in each results file. No model is retrained, so the
-  configurations with further seeds stay those chosen on the original grid.
+  configurations with further seeds stay those chosen on the original grid. Outcome: no run
+  chose an end of the extended grid. The analysis lists each change, with test BLEU next to
+  chrF++ because the two moved apart.
