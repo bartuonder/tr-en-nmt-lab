@@ -29,3 +29,15 @@ jobs:
       - run: make lint
       - run: make test
       - run: make smoke
+
+  image:
+    # The FastAPI image only: the Triton image is too large for a hosted runner.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose -f serving/compose.yaml --profile fastapi --profile triton --profile monitoring config --quiet
+      - run: docker build --tag tr-en-nmt/fastapi:ci .
+      # Every module the service imports must be in the image.
+      - run: docker run --rm tr-en-nmt/fastapi:ci python -c "import fastapi_app.app, nmt.serving"
+
