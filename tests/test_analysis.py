@@ -12,6 +12,7 @@ from nmt.analysis import (
     markdown_analysis,
     research_questions,
     sample_sentences,
+    select_dropout,
     select_teacher,
     top_configurations,
     verdict,
@@ -245,3 +246,41 @@ def test_no_more_sentences_can_be_sampled_than_exist(runs: list[dict]) -> None:
 def test_the_analysis_needs_replicated_runs(runs: list[dict]) -> None:
     with pytest.raises(ValueError, match="seeds"):
         analyse(runs, [], [])
+
+
+def dropout_run(data: Path, dropout: float, quality: float, losses: list[float]) -> dict:
+    result = run(data, "bpe", 16000, seed=int(dropout * 100), quality=quality)
+    curve = [{"update": 1000 * (i + 1), "nll": loss} for i, loss in enumerate(losses)]
+    return result | {"dropout": dropout, "updates": 1000 * len(losses), "curve": {"valid": curve}}
+
+
+def test_dropout_is_chosen_by_validation_and_the_budget_by_its_loss_curve(data: Path) -> None:
+    # The chosen run stops improving; the other one is still improving fast.
+    flat = dropout_run(data, 0.1, 0.8, [5, 3, 2.5, 2.6, 2.7, 2.7, 2.6, 2.55])
+    slow = dropout_run(data, 0.3, 0.6, [6, 4, 3.5, 3.2, 3.0, 2.8, 2.6, 2.4])
+
+    choice = select_dropout([slow, flat], window=2000, min_improvement=0.01)
+
+    assert choice["chosen_dropout"] == 0.1 and choice["chosen_run"] == flat["name"]
+    assert choice["extend_budget"] is False
+    first, second = choice["candidates"]
+    assert (first["dropout"], second["dropout"]) == (0.1, 0.3)
+    assert first["relative_improvement"] == pytest.approx((2.5 - 2.55) / 2.5)
+    assert second["relative_improvement"] == pytest.approx((2.8 - 2.4) / 2.8)
+
+
+def test_the_budget_is_extended_when_the_chosen_run_still_improves(data: Path) -> None:
+    improving = dropout_run(data, 0.3, 0.9, [5, 4, 3, 2.5])
+    other = dropout_run(data, 0.1, 0.5, [5, 3, 2.5, 2.6])
+
+    choice = select_dropout([improving, other], window=1000, min_improvement=0.01)
+
+    assert choice["chosen_dropout"] == 0.3 and choice["extend_budget"] is True
+
+
+def test_dropout_candidates_must_share_their_budget(data: Path) -> None:
+    a = dropout_run(data, 0.1, 0.5, [3, 2, 1])
+    b = dropout_run(data, 0.3, 0.5, [3, 2])
+
+    with pytest.raises(ValueError, match="updates"):
+        select_dropout([a, b], window=1000, min_improvement=0.01)

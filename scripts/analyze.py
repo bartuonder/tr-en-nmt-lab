@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from nmt.analysis import analyse, markdown_analysis, top_configurations
+from nmt.analysis import analyse, markdown_analysis, select_dropout, top_configurations
 from nmt.config import load_config
 from nmt.files import atomic_path, write_json
 from nmt.provenance import git_commit
@@ -20,7 +20,28 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("results/analysis.json"))
     parser.add_argument("--doc", type=Path, default=Path("docs/analysis.md"))
     parser.add_argument("--top", type=int, help="only print the best configurations on validation")
+    parser.add_argument("--dropout", type=Path, help="only apply the dropout rules to this study")
+    parser.add_argument("--dropout-out", type=Path, default=Path("results/dropout_selection.json"))
     args = parser.parse_args()
+    if args.dropout:
+        runs, missing = collect_runs([load_config(StudyConfig, args.dropout)])
+        if missing:
+            raise SystemExit(f"runs without results: {', '.join(missing)}")
+        commit = git_commit()
+        # Window and threshold as fixed in the analysis plan.
+        choice = select_dropout(runs, window=5000, min_improvement=0.01)
+        write_json(args.dropout_out, {"git_commit": commit, **choice})
+        for candidate in choice["candidates"]:
+            print(
+                f"dropout {candidate['dropout']:g}: validation chrF++ "
+                f"{candidate['valid_chrf']:.2f}, loss improvement in the last window "
+                f"{candidate['relative_improvement']:+.2%}"
+            )
+        print(
+            f"chosen dropout {choice['chosen_dropout']:g}; "
+            f"extend the update budget: {choice['extend_budget']}"
+        )
+        return
     runs, missing = collect_runs([load_config(StudyConfig, args.study)])
     if missing:
         raise SystemExit(f"runs without results: {', '.join(missing)}")

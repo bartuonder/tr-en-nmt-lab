@@ -86,6 +86,44 @@ def select_teacher(runs: Sequence[Run], candidates: Sequence[str]) -> dict[str, 
     }
 
 
+def select_dropout(runs: Sequence[Run], window: int, min_improvement: float) -> dict[str, Any]:
+    """Choose dropout by validation chrF++ and decide whether the update budget grows.
+
+    It grows if, in the chosen run, the best validation loss of the last ``window`` updates is
+    more than ``min_improvement`` (relative) below the best loss before them.
+    """
+    if len({run["updates"] for run in runs}) != 1:
+        raise ValueError("the candidates were trained for different numbers of updates")
+    candidates = []
+    for run in sorted(runs, key=lambda r: r["dropout"]):
+        start = run["updates"] - window
+        curve = run["curve"]["valid"]
+        before = min(r["nll"] for r in curve if r["update"] <= start)
+        last = min(r["nll"] for r in curve if r["update"] > start)
+        candidates.append(
+            {
+                "run": run["name"],
+                "dropout": run["dropout"],
+                "valid_chrf": _metric(run, "valid", "chrf"),
+                "valid_bleu": _metric(run, "valid", "bleu"),
+                "best_nll_before_window": before,
+                "best_nll_in_window": last,
+                "relative_improvement": (before - last) / before,
+            }
+        )
+    # The first of equal scores is kept, which is the smaller dropout.
+    chosen = max(candidates, key=lambda c: c["valid_chrf"])
+    return {
+        "chosen_dropout": chosen["dropout"],
+        "chosen_run": chosen["run"],
+        "updates": runs[0]["updates"],
+        "window_updates": window,
+        "min_improvement": min_improvement,
+        "extend_budget": chosen["relative_improvement"] > min_improvement,
+        "candidates": candidates,
+    }
+
+
 def compare(a: Run, b: Run, split: str) -> dict[str, Any]:
     """Paired bootstrap of the stored outputs of two runs; deltas are ``b`` minus ``a``."""
     references = _checked_lines(a[split], "reference")
