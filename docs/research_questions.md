@@ -100,4 +100,9 @@ memory. Their validation scores come from barely trained models and played no pa
 
 ## Deviations
 
-None so far.
+No rule above has been changed.
+
+- 2026-11-30, after the results: descriptive additions to `analysis.md` that the plan did not
+  list (the order of sizes on validation, the update with the lowest validation loss of each
+  run, and notes on how far single-seed comparisons and a close teacher choice carry). No test,
+  threshold or selection depends on them.

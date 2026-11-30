@@ -41,6 +41,7 @@ def analyse(
         "top_two_comparison": {split: compare(first, second, split) for split in ("valid", "test")},
         "research_questions": research_questions(seed_one, noise),
         "teacher": teacher,
+        "loss_minima": [_loss_minimum(run) for run in sorted(seed_one, key=_size_order)],
         "references": [
             {key: system[key] for key in ("name", "model_id", "revision", "license")}
             | {split: system[split]["metrics"] for split in ("valid", "test")}
@@ -176,10 +177,15 @@ def research_questions(runs: Sequence[Run], noise: float) -> dict[str, Any]:
         for kind in ALGORITHMS
         for small, large in pairs
     ]
-    ranking = {
-        kind: sorted(sizes, key=lambda s: _metric(by_config[kind, s], "test", "chrf"), reverse=True)
-        for kind in ALGORITHMS
-    }
+    ranking, ranking_valid = (
+        {
+            kind: sorted(
+                sizes, key=lambda s: _metric(by_config[kind, s], split, "chrf"), reverse=True
+            )
+            for kind in ALGORITHMS
+        }
+        for split in ("test", "valid")
+    )
     ordered = [by_config[kind, size] for kind in ALGORITHMS for size in sizes]
     fertility = [run["fertility_source"] for run in ordered]
     rq3 = {}
@@ -205,6 +211,7 @@ def research_questions(runs: Sequence[Run], noise: float) -> dict[str, Any]:
             "comparisons": comparisons,
             "ranking": ranking,
             "consistent": ranking["bpe"] == ranking["unigram"],
+            "ranking_valid": ranking_valid,
         },
         "rq3": rq3,
     }
@@ -259,6 +266,22 @@ def _checked_lines(scored: dict[str, Any], key: str) -> list[str]:
     return read_lines(path)
 
 
+def _size_order(run: Run) -> tuple[str, int]:
+    return run["model_type"], run["vocab_size"]
+
+
+def _loss_minimum(run: Run) -> dict[str, Any]:
+    curve = run["curve"]["valid"]
+    best = min(curve, key=lambda record: record["nll"])
+    return {
+        "tokenizer": run["tokenizer_name"],
+        "update": best["update"],
+        "nll": best["nll"],
+        "final_update": curve[-1]["update"],
+        "final_nll": curve[-1]["nll"],
+    }
+
+
 def _metric(run: Run, split: str, metric: str) -> float:
     return run[split]["metrics"][metric]["score"]
 
@@ -295,6 +318,7 @@ def markdown_analysis(result: dict[str, Any]) -> str:
         _rq2_section(result),
         _rq3_section(result),
         _answers_section(result),
+        _loss_section(result),
         _teacher_section(result),
         _reference_section(result),
         _length_section(result),
@@ -415,6 +439,10 @@ def _rq2_section(result: dict[str, Any]) -> list[str]:
         for kind, sizes in rq2["ranking"].items()
     ]
     same = "the same order" if rq2["consistent"] else "different orders"
+    on_validation = "; ".join(
+        f"{kind}: {' > '.join(_size(size) for size in sizes)}"
+        for kind, sizes in rq2["ranking_valid"].items()
+    )
     return [
         "## RQ2: vocabulary size",
         "",
@@ -426,7 +454,9 @@ def _rq2_section(result: dict[str, Any]) -> list[str]:
         "",
         *rankings,
         "",
-        f"The two algorithms rank the sizes in {same}.",
+        f"The two algorithms rank the sizes in {same}. On validation the orders are",
+        f"{on_validation}. An order between sizes whose difference is not supported",
+        "carries no weight.",
     ]
 
 
@@ -461,7 +491,9 @@ def _answers_section(result: dict[str, Any]) -> list[str]:
     return [
         "## What the data answer",
         "",
-        f"- **RQ1.** {_answer_rq1(questions['rq1'])}",
+        f"- **RQ1.** {_answer_rq1(questions['rq1'])} Each of these comparisons uses one seed",
+        f"  per configuration, and `s` was estimated on {' and '.join(result['top_two'])},",
+        "  not on every size compared.",
         f"- **RQ2.** {_answer_rq2(questions['rq2'])}",
         f"- **RQ3.** {_answer_rq3(questions['rq3'])}",
         "",
@@ -544,9 +576,39 @@ def _expectation_two(rq2: dict[str, Any]) -> str:
     return "; ".join(parts) + "."
 
 
+def _loss_section(result: dict[str, Any]) -> list[str]:
+    rows = [
+        [
+            row["tokenizer"],
+            f"{row['update']:,}",
+            f"{row['nll']:.3f}",
+            f"{row['final_nll']:.3f}",
+        ]
+        for row in result["loss_minima"]
+    ]
+    final = f"{result['loss_minima'][0]['final_update']:,}"
+    return [
+        "## Validation loss during training",
+        "",
+        "Seed 1. The loss is the negative log-likelihood per target token and can only be",
+        "compared within one tokenizer. Dropout was chosen on one configuration, so where the",
+        "loss rises again before the end, the comparison of sizes depends on that choice.",
+        "",
+        *_table(["Tokenizer", "Lowest at update", "Lowest loss", f"Loss at {final}"], rows),
+    ]
+
+
 def _teacher_section(result: dict[str, Any]) -> list[str]:
     teacher = result["teacher"]
     means = ", ".join(f"{name} {value:.2f}" for name, value in teacher["valid_chrf_means"].items())
+    first, second = teacher["valid_chrf_means"].values()
+    closeness = []
+    if abs(first - second) < result["seed_noise"]:
+        closeness = [
+            "",
+            f"The two means differ by {abs(first - second):.2f}, less than the seed noise: the",
+            "rule decides, but the data do not prefer one configuration.",
+        ]
     return [
         "## Teacher for distillation",
         "",
@@ -554,6 +616,7 @@ def _teacher_section(result: dict[str, Any]) -> list[str]:
         f"seeds ({means}). Its best seed on validation is the teacher: `{teacher['run']}`",
         f"(validation chrF++ {teacher['valid_chrf']:.2f}; test chrF++ {teacher['test_chrf']:.2f},",
         f"test BLEU {teacher['test_bleu']:.2f}). Test scores played no part in this choice.",
+        *closeness,
     ]
 
 

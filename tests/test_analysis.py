@@ -85,6 +85,13 @@ def run(data: Path, kind: str, size: int, seed: int = 1, quality: float | None =
         "dropout": 0.3,
         "parameters": 1,
         "fertility_source": {8000: 2.2, 16000: 1.9, 32000: 1.7}[size] - 0.01 * (kind == "unigram"),
+        "curve": {
+            "valid": [
+                {"update": 1000, "nll": 3.0},
+                {"update": 2000, "nll": 2.0 + size / 1e5},
+                {"update": 3000, "nll": 2.5},
+            ]
+        },
         "valid": scored(data, f"{name}.valid", quality, stable),
         "test": scored(data, f"{name}.test", quality, stable + 100),
     }
@@ -222,6 +229,18 @@ def test_the_analysis_is_written_from_its_numbers(
     for heading in ("RQ1", "RQ2", "RQ3", "Teacher", "Reference systems", "source length"):
         assert heading in text
     assert "no difference detected" in text
+    # Descriptive additions: the loss minimum of each seed-1 run and the validation order.
+    assert [row["tokenizer"] for row in result["loss_minima"]][:2] == ["bpe_8000", "bpe_16000"]
+    assert result["loss_minima"][0] == {
+        "tokenizer": "bpe_8000",
+        "update": 2000,
+        "nll": pytest.approx(2.08),
+        "final_update": 3000,
+        "final_nll": 2.5,
+    }
+    ranking = result["research_questions"]["rq2"]["ranking_valid"]
+    assert sorted(ranking["bpe"]) == list(SIZES)
+    assert "Validation loss" in text and "On validation" in text
     assert "cc-by-4.0" in text
     assert "None" not in text and "nan" not in text.split()
 
