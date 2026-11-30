@@ -152,6 +152,28 @@ Written 2026-11-30, before any export or benchmark result.
   reference with at most 0.75 times its p50 latency. "3+3 loses the most" holds if it has the
   largest float32 loss of the three students.
 
+## Serving measurements
+
+Written 2026-11-30, before any server was built or load tested.
+
+- **Models:** the 6+2 distilled student in CTranslate2 int8_float16 is served by default; the
+  teacher in the same type is measured for comparison.
+- **Modes:** FastAPI answering one request at a time, FastAPI with micro-batching, and Triton
+  with dynamic batching. Both batching modes combine at most 32 sentences and wait at most 5 ms.
+- **Identical answers:** on 200 sampled validation sentences, the three modes and an offline
+  translation must give identical output whenever each translates the same batches: sentences
+  sent one by one, and in fixed requests of 16. A probe made before this was written showed that
+  int8_float16 output depends on which sentences share a batch, so with 16 concurrent clients,
+  where batches depend on timing, the number of identical answers is reported and not required.
+- **Load:** closed-loop clients, one sentence per request drawn from the validation set, at
+  concurrency 1, 4, 16 and 64; 10 s of warm-up excluded, then 60 s measured; three repeats, each
+  with a freshly started server. Reported: requests per second, p50, p95 and p99 latency, error
+  rate, and device memory above the amount in use before the server started.
+- **Reading differences:** each number is the median of the three repeats, shown with their
+  range. Two modes or models are ranked on a measure only if their medians differ by more than
+  the larger of the two ranges. The same applies to benchmark latencies: two variants are ordered
+  only if their p50 latencies differ by more than the larger range of their passes.
+
 ## Earlier runs
 
 Short runs on the study data (800 and 2,000 updates) were made earlier to measure speed and
@@ -184,3 +206,8 @@ No rule above has been changed.
 - 2026-11-30, after the benchmark: the report also shows how far repeated timings of one variant
   lie apart and the graphics clock, because both varied widely, and notes that models decode
   with different length penalties. Descriptive only; no rule or threshold changed.
+- 2026-11-30, after the benchmark, at review: **latency differences within the spread are not
+  ranked.** The Pareto figure and the RQ4 table treat two p50 latencies as different only if they
+  differ by more than the larger range of the two variants' passes. The RQ4 measure is shown only
+  where the saving is resolved in this sense. No measurement was repeated and the readings of the
+  expectations are unchanged.
