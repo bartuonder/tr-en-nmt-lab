@@ -1,0 +1,14 @@
+# Tokenizer study, seed 1. The tokenizer is the only variable. Dropout was chosen by the
+# dropout study (results/dropout_selection.json), whose winning run is reused here.
+name: ablation
+train_config: configs/train.yaml
+tokenizers:
+  - data/tokenizers/bpe_8000.model
+  - data/tokenizers/bpe_16000.model
+  - data/tokenizers/bpe_32000.model
+  - data/tokenizers/unigram_8000.model
+  - data/tokenizers/unigram_16000.model
+  - data/tokenizers/unigram_32000.model
+dropouts: [0.1]
+seeds: [1]
+updates: 30000
