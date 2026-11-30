@@ -23,6 +23,15 @@ from nmt.watchdog import WatchdogConfig, read_restarts, run_supervised
 
 
 @dataclass
+class Variant:
+    """Training settings shared by a group of runs, such as a model size or another data set."""
+
+    name: str
+    # key=value settings of the training config.
+    overrides: list[str] = field(default_factory=list)
+
+
+@dataclass
 class StudyConfig:
     name: str
     train_config: str
@@ -34,6 +43,8 @@ class StudyConfig:
     results_dir: str = "results/runs"
     evaluation: EvaluationPlan = field(default_factory=EvaluationPlan)
     watchdog: WatchdogConfig = field(default_factory=WatchdogConfig)
+    # Optional further dimension; the variant name starts the run name.
+    variants: list[Variant] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -42,15 +53,20 @@ class Run:
     tokenizer: str
     dropout: float
     seed: int
+    overrides: tuple[str, ...] = ()
 
 
 def plan_runs(config: StudyConfig) -> list[Run]:
-    return [
-        Run(f"{Path(tokenizer).stem}-d{dropout}-s{seed}", tokenizer, dropout, seed)
-        for tokenizer, dropout, seed in itertools.product(
-            config.tokenizers, config.dropouts, config.seeds
-        )
-    ]
+    runs = []
+    for variant, tokenizer, dropout, seed in itertools.product(
+        config.variants or [None], config.tokenizers, config.dropouts, config.seeds
+    ):
+        name = f"{Path(tokenizer).stem}-d{dropout}-s{seed}"
+        overrides: tuple[str, ...] = ()
+        if variant is not None:
+            name, overrides = f"{variant.name}-{name}", tuple(variant.overrides)
+        runs.append(Run(name, tokenizer, dropout, seed, overrides))
+    return runs
 
 
 def run_study(config_path: Path, overrides: list[str] | None = None) -> dict[str, Any]:
@@ -89,7 +105,8 @@ def _run_one(
             "updates": config.updates,
         }
         command = [sys.executable, "-m", "nmt.train", "--config", config.train_config, "--set"]
-        command += [f"{key}={value}" for key, value in settings.items()]
+        # The study's own settings come last, so a variant cannot override them.
+        command += [*run.overrides, *(f"{key}={value}" for key, value in settings.items())]
         finished = run_supervised(
             command,
             console=run_dir / "console.log",

@@ -7,7 +7,7 @@ import pytest
 import yaml
 
 from nmt.files import read_lines, sha256_file
-from nmt.study import StudyConfig, plan_runs, run_study
+from nmt.study import StudyConfig, Variant, plan_runs, run_study
 from nmt.study_eval import EvaluationPlan, choose_length_penalty, evaluate_run, tokenized_bleu
 from nmt.train import TrainConfig, ValidationConfig
 from nmt.watchdog import WatchdogConfig
@@ -54,6 +54,40 @@ def test_runs_cover_every_combination() -> None:
     assert len(names) == len(set(names)) == 8
     assert names[0] == "bpe_8000-d0.1-s1"
     assert names[-1] == "unigram_8000-d0.3-s2"
+
+
+def test_variants_multiply_the_runs_and_prefix_their_names() -> None:
+    config = StudyConfig(
+        name="s",
+        train_config="t.yaml",
+        tokenizers=["data/unigram_8000.model"],
+        dropouts=[0.1],
+        seeds=[1],
+        updates=10,
+        variants=[Variant("small", ["model.d_model=256"]), Variant("real")],
+    )
+
+    runs = plan_runs(config)
+
+    assert [run.name for run in runs] == [
+        "small-unigram_8000-d0.1-s1",
+        "real-unigram_8000-d0.1-s1",
+    ]
+    assert runs[0].overrides == ("model.d_model=256",) and runs[1].overrides == ()
+
+
+def test_variant_settings_reach_the_trained_model(
+    tmp_path: Path, study: Callable[..., Path]
+) -> None:
+    variants = [Variant("narrow", ["model.d_model=16", "model.ffn_dim=24"]), Variant("base")]
+
+    report = run_study(study("variants", variants=variants, test=False))
+
+    assert [run["status"] for run in report["runs"]] == ["finished", "finished"]
+    narrow = load(tmp_path / "results" / "narrow-bpe_64-d0.2-s1.json")
+    base = load(tmp_path / "results" / "base-bpe_64-d0.2-s1.json")
+    assert narrow["training"]["config"]["model"]["d_model"] == 16
+    assert narrow["parameters"] < base["parameters"]
 
 
 @pytest.fixture
