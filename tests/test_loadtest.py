@@ -229,7 +229,9 @@ def test_the_report_states_identity_and_unseparated_differences(
     write_csv(tmp_path / "load.csv", summary)
 
     json.dumps(comparisons(summary))
-    for expected in ("190/200", "depends on which sentences", "### Teacher", "| - |", "22.0 ("):
+    assert "| student | 1 | micro > none, triton > none |" in text
+    assert "| student vs teacher | micro | 16 | student | student |" in text
+    for expected in ("190/200", "depends on which sentences", "### Teacher", "22.0 ("):
         assert expected in text
     assert "None" not in text
     assert len((tmp_path / "load.csv").read_text().splitlines()) == 1 + 2 * 3 * 2

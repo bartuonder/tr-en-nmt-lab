@@ -247,45 +247,46 @@ def _load_section(summary: dict[Key, dict], results: Sequence[dict[str, Any]]) -
 
 
 def _comparison_section(summary: dict[Key, dict]) -> list[str]:
-    """A table of which mode is ahead, where the repeats separate them."""
+    """Tables of what is ahead, where the repeats separate two entries."""
     short = {"fastapi-none": "none", "fastapi-micro": "micro", "triton": "triton"}
-    found = comparisons(summary)
+    between_modes: dict[tuple, list[str]] = {}
+    between_models: dict[tuple, list[str]] = {}
+    for found in comparisons(summary):
+        first, second, better = found["a"], found["b"], found["better"]
+        if first[0] == second[0]:
+            cells = between_modes.setdefault((first[0], first[2], found["measure"]), [])
+            if better is not None:
+                worse = second if better == first else first
+                cells.append(f"{short[better[1]]} > {short[worse[1]]}")
+        else:
+            pair = f"{first[0]} vs {second[0]}"
+            cells = between_models.setdefault((pair, first[1], first[2], found["measure"]), [])
+            cells.append("-" if better is None else better[0])
+
+    titles = [MEASURES[measure][0] for measure in RANKED]
     lines = [
         "## Which differences the repeats separate",
         "",
         "Two entries are ranked on a measure only if their medians differ by more than the",
-        'larger of their ranges over the repeats; "-" means not separated. This is a rule of',
-        "reading, not a significance test.",
+        'larger of their ranges over the repeats; "-" means that no pair is separated. This is',
+        'a rule of reading, not a significance test. "a > b" reads "a is better than b", for',
+        "latencies as well.",
         "",
-        "Between modes:",
+        "Between the modes of a model:",
         "",
     ]
-    rows = [
-        [
-            c["a"][0],
-            str(c["a"][2]),
-            f"{short[c['a'][1]]} vs {short[c['b'][1]]}",
-            MEASURES[c["measure"]][0],
-            "-" if c["better"] is None else short[c["better"][1]],
-        ]
-        for c in found
-        if c["a"][0] == c["b"][0]
-    ]
-    lines += _table(["Model", "Clients", "Pair", "Measure", "Better"], rows)
-    between = [c for c in found if c["a"][0] != c["b"][0]]
-    if between:
-        rows = [
-            [
-                short[c["a"][1]],
-                str(c["a"][2]),
-                f"{c['a'][0]} vs {c['b'][0]}",
-                MEASURES[c["measure"]][0],
-                "-" if c["better"] is None else c["better"][0],
-            ]
-            for c in between
-        ]
-        lines += ["", "Between models:", ""]
-        lines += _table(["Mode", "Clients", "Pair", "Measure", "Better"], rows)
+    rows = []
+    for model, users in dict.fromkeys((key[0], key[1]) for key in between_modes):
+        cells = [", ".join(between_modes[model, users, m]) or "-" for m in RANKED]
+        rows.append([model, str(users), *cells])
+    lines += _table(["Model", "Clients", *titles], rows)
+    if between_models:
+        rows = []
+        for pair, mode, users in dict.fromkeys(key[:3] for key in between_models):
+            cells = [between_models[pair, mode, users, m][0] for m in RANKED]
+            rows.append([pair, short[mode], str(users), *cells])
+        lines += ["", "Between the models in the same mode (the better one is named):", ""]
+        lines += _table(["Models", "Mode", "Clients", *titles], rows)
     return lines
 
 
