@@ -104,11 +104,21 @@ modes and compares the answers with an offline translation. The load test starts
 for every model, mode and repeat and keeps finished results, so an interrupted run continues
 where it stopped.
 
-With the demo bundle, point both at it:
+With the demo bundle, give all three commands its sentences and keep the output out of
+`results/`:
 
+    demo="$(ls -d runs/smoke-* | tail -1)/data/test.tr"
     PYTHONPATH=serving uv run python -m loadtest.identity --bundles "$NMT_BUNDLES" \
-        --models student --source "$(ls -d runs/smoke-* | tail -1)/data/test.tr" \
-        --out runs/loadtest/demo-identity.json
+        --models student --source "$demo" --out runs/loadtest/demo/identity.json
+    PYTHONPATH=serving uv run --group loadtest python -m loadtest.run --bundles "$NMT_BUNDLES" \
+        --models student --sentences "$demo" --work runs/loadtest/demo/work \
+        --out runs/loadtest/demo/load
+    PYTHONPATH=serving uv run python -m loadtest.report --load runs/loadtest/demo/load \
+        --identity runs/loadtest/demo/identity.json --csv runs/loadtest/demo/load.csv \
+        --markdown runs/loadtest/demo/serving.md
+
+The full load test takes well over an hour; `--repeats`, `--concurrency` and `--duration`
+shorten it (give `loadtest.report` the same `--repeats`).
 
 ## Choices and limits
 
