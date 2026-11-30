@@ -1,5 +1,5 @@
 {
-  "git_commit": "e6d9324470f3e0dcc2b103130905e68380d476ab",
+  "git_commit": "d54463827a5c6fb4f634502228c643bffe5c37cb",
   "top_two": [
     "unigram_8000",
     "bpe_16000"
@@ -496,8 +496,17 @@
     "test_chrf": 43.46809768208211,
     "test_bleu": 16.569207772025216
   },
-  "teacher_check": null,
-  "final_teacher": "unigram_8000-d0.1-s1",
+  "teacher_check": {
+    "git_commit": "97d321da476d1335fd776e08bf7793103df651a2",
+    "margin_required": 0.5,
+    "baseline": "unigram_8000-d0.1-s1",
+    "baseline_valid_chrf": 44.4187047997736,
+    "candidate": "unigram_8000-d0.3-s1",
+    "candidate_valid_chrf": 45.04903589016568,
+    "difference": 0.6303310903920831,
+    "teacher": "unigram_8000-d0.3-s1"
+  },
+  "final_teacher": "unigram_8000-d0.3-s1",
   "loss_minima": [
     {
       "tokenizer": "bpe_8000",
@@ -606,37 +615,37 @@
   ],
   "length_buckets": [
     {
-      "system": "unigram_8000-d0.1-s1",
+      "system": "unigram_8000-d0.3-s1",
       "buckets": [
         {
           "bucket": "1-10",
           "sentences": 1166,
-          "bleu": 14.755598415781984,
-          "chrf": 40.38871973016385
+          "bleu": 16.370919182146967,
+          "chrf": 41.180476296781215
         },
         {
           "bucket": "11-20",
           "sentences": 1142,
-          "bleu": 16.105756959733974,
-          "chrf": 42.8693750974333
+          "bleu": 15.832171424801343,
+          "chrf": 43.03684373898993
         },
         {
           "bucket": "21-30",
           "sentences": 521,
-          "bleu": 18.30271146468154,
-          "chrf": 46.09535650471711
+          "bleu": 18.70345285581851,
+          "chrf": 46.69406939452179
         },
         {
           "bucket": "31-40",
           "sentences": 137,
-          "bleu": 17.175409985720915,
-          "chrf": 45.137490073165964
+          "bleu": 17.295097629441283,
+          "chrf": 45.956423941704124
         },
         {
           "bucket": "41+",
           "sentences": 34,
-          "bleu": 13.240906079040204,
-          "chrf": 40.27151056100803
+          "bleu": 14.960933673582435,
+          "chrf": 42.094041181618046
         }
       ]
     },

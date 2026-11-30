@@ -152,12 +152,18 @@ The penalty is chosen by chrF++, so test BLEU can fall where chrF++ rises.
 ## Teacher for distillation
 
 Configuration `unigram_8000` has the higher mean validation chrF++ over
-seeds (unigram_8000 44.21, bpe_16000 44.17). Its best seed on validation is the teacher: `unigram_8000-d0.1-s1`
+seeds (unigram_8000 44.21, bpe_16000 44.17). Its best seed on validation is the teacher by the rule of the study, before the check below: `unigram_8000-d0.1-s1`
 (validation chrF++ 44.42; test chrF++ 43.47,
 test BLEU 16.57). Test scores played no part in this choice.
 
 The two means differ by 0.04, less than the seed noise: the
 rule decides, but the data do not prefer one configuration.
+
+**Teacher check** (planned separately, before the run it concerns):
+`unigram_8000-d0.3-s1` reached validation chrF++ 45.05
+against 44.42 for `unigram_8000-d0.1-s1`, a difference of
++0.63 where at least 0.5 was required.
+**The teacher is `unigram_8000-d0.3-s1`.**
 
 ## Reference systems
 
@@ -180,7 +186,7 @@ chrF++:
 | System | 1-10 | 11-20 | 21-30 | 31-40 | 41+ |
 |---|---|---|---|---|---|
 | sentences | 1166 | 1142 | 521 | 137 | 34 |
-| unigram_8000-d0.1-s1 | 40.39 | 42.87 | 46.10 | 45.14 | 40.27 |
+| unigram_8000-d0.3-s1 | 41.18 | 43.04 | 46.69 | 45.96 | 42.09 |
 | nllb-200-distilled-600M | 50.22 | 52.77 | 55.43 | 55.57 | 56.63 |
 | opus-mt-tr-en | 50.43 | 49.96 | 52.18 | 51.75 | 49.83 |
 
@@ -189,6 +195,6 @@ BLEU:
 | System | 1-10 | 11-20 | 21-30 | 31-40 | 41+ |
 |---|---|---|---|---|---|
 | sentences | 1166 | 1142 | 521 | 137 | 34 |
-| unigram_8000-d0.1-s1 | 14.76 | 16.11 | 18.30 | 17.18 | 13.24 |
+| unigram_8000-d0.3-s1 | 16.37 | 15.83 | 18.70 | 17.30 | 14.96 |
 | nllb-200-distilled-600M | 26.85 | 27.71 | 29.45 | 29.93 | 31.86 |
 | opus-mt-tr-en | 26.99 | 23.94 | 25.23 | 25.52 | 24.21 |
