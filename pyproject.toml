@@ -37,6 +37,8 @@ serve = [
 # cuBLAS for CTranslate2 where PyTorch does not provide it.
 serve-gpu = ["nvidia-cublas-cu12>=12.6,<12.7"]
 loadtest = ["locust>=2.47,<2.48"]
+# The upload script and a local run of the demo application.
+release = ["gradio>=6.31,<6.33", "huggingface-hub>=2.4,<3"]
 # Only for translating with the pretrained reference systems.
 baselines = ["transformers>=5.22.2,<5.23"]
 
