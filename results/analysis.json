@@ -1,5 +1,5 @@
 {
-  "git_commit": "389a4cf25e5d12a7929cba6701d91232abc58d91",
+  "git_commit": "e6d9324470f3e0dcc2b103130905e68380d476ab",
   "top_two": [
     "unigram_8000",
     "bpe_16000"
@@ -16,8 +16,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 43.73209017476184,
       "valid_chrf": 43.849126171411044,
+      "original_valid_bleu": 17.925662117174753,
+      "valid_bleu": 17.92803143008661,
       "original_test_chrf": 43.273022632081464,
-      "test_chrf": 43.402241716981074
+      "test_chrf": 43.402241716981074,
+      "original_test_bleu": 16.869305141867514,
+      "test_bleu": 16.90268287175338
     },
     {
       "run": "bpe_16000-d0.1-s1",
@@ -26,8 +30,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 44.1308288941785,
       "valid_chrf": 44.16806972025268,
+      "original_valid_bleu": 18.191662275652746,
+      "valid_bleu": 17.156036895380105,
       "original_test_chrf": 43.282609849367645,
-      "test_chrf": 43.39762617128189
+      "test_chrf": 43.39762617128189,
+      "original_test_bleu": 16.652186070200074,
+      "test_bleu": 15.639962390468074
     },
     {
       "run": "bpe_16000-d0.1-s2",
@@ -36,8 +44,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 44.468568083917525,
       "valid_chrf": 44.468568083917525,
+      "original_valid_bleu": 18.650253112841753,
+      "valid_bleu": 18.650253112841753,
       "original_test_chrf": 43.42943469693955,
-      "test_chrf": 43.42943469693955
+      "test_chrf": 43.42943469693955,
+      "original_test_bleu": 16.334635892401582,
+      "test_bleu": 16.334635892401582
     },
     {
       "run": "bpe_16000-d0.1-s3",
@@ -46,8 +58,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 43.626564210584625,
       "valid_chrf": 43.886786962062,
+      "original_valid_bleu": 17.643874210691973,
+      "valid_bleu": 17.783734964486293,
       "original_test_chrf": 42.95379914241461,
-      "test_chrf": 43.06671274823542
+      "test_chrf": 43.06671274823542,
+      "original_test_bleu": 16.51480119668452,
+      "test_bleu": 16.559588093683868
     },
     {
       "run": "bpe_32000-d0.1-s1",
@@ -56,8 +72,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 43.30281497516964,
       "valid_chrf": 43.445599232346524,
+      "original_valid_bleu": 17.670653898670448,
+      "valid_bleu": 17.4414993870654,
       "original_test_chrf": 42.44278770096142,
-      "test_chrf": 42.58796978831237
+      "test_chrf": 42.58796978831237,
+      "original_test_bleu": 16.28247634126399,
+      "test_bleu": 16.00053319754442
     },
     {
       "run": "unigram_8000-d0.1-s1",
@@ -66,8 +86,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 44.306325059494775,
       "valid_chrf": 44.4187047997736,
+      "original_valid_bleu": 18.266609072459936,
+      "valid_bleu": 18.190907040065955,
       "original_test_chrf": 43.27831193023018,
-      "test_chrf": 43.46809768208211
+      "test_chrf": 43.46809768208211,
+      "original_test_bleu": 16.625041384102232,
+      "test_bleu": 16.569207772025216
     },
     {
       "run": "unigram_8000-d0.1-s2",
@@ -76,8 +100,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 44.22023476262498,
       "valid_chrf": 44.2914871223649,
+      "original_valid_bleu": 18.35880139833622,
+      "valid_bleu": 17.745832291122007,
       "original_test_chrf": 43.49137010742347,
-      "test_chrf": 43.56570746376883
+      "test_chrf": 43.56570746376883,
+      "original_test_bleu": 16.99021353097799,
+      "test_bleu": 16.321094400285894
     },
     {
       "run": "unigram_8000-d0.1-s3",
@@ -86,8 +114,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 43.77662930211698,
       "valid_chrf": 43.92551456435419,
+      "original_valid_bleu": 18.12027615303751,
+      "valid_bleu": 17.909402593054228,
       "original_test_chrf": 43.35438357490413,
-      "test_chrf": 43.455953218745066
+      "test_chrf": 43.455953218745066,
+      "original_test_bleu": 16.690848235121212,
+      "test_bleu": 16.267568029817213
     },
     {
       "run": "unigram_16000-d0.1-s1",
@@ -96,8 +128,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 43.82294713784834,
       "valid_chrf": 43.97530856801103,
+      "original_valid_bleu": 18.015740853726214,
+      "valid_bleu": 17.82826257743639,
       "original_test_chrf": 43.36076335745992,
-      "test_chrf": 43.425409233127816
+      "test_chrf": 43.425409233127816,
+      "original_test_bleu": 16.717244027083513,
+      "test_bleu": 16.313569413681435
     },
     {
       "run": "unigram_32000-d0.1-s1",
@@ -106,8 +142,12 @@
       "at_grid_edge": false,
       "original_valid_chrf": 43.95418854467735,
       "valid_chrf": 44.08486837478051,
+      "original_valid_bleu": 17.518021489811623,
+      "valid_bleu": 16.17362189155846,
       "original_test_chrf": 42.97475651252344,
-      "test_chrf": 43.10292083430941
+      "test_chrf": 43.10292083430941,
+      "original_test_bleu": 16.255824855531042,
+      "test_bleu": 14.999916062395606
     }
   ],
   "seeds": [

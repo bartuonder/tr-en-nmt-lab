@@ -134,18 +134,20 @@ loss rises again before the end, the comparison of sizes depends on that choice.
 The grid was extended upward after most runs chose its end (see the plan). Every
 number above uses the extended grid; the change from the first grid was:
 
-| Run | Length penalty | Valid chrF++ | Test chrF++ |
-|---|---|---|---|
-| bpe_8000-d0.1-s1 | 2 → 2.4 | 43.73 → 43.85 | 43.27 → 43.40 |
-| bpe_16000-d0.1-s1 | 2 → 3.6 | 44.13 → 44.17 | 43.28 → 43.40 |
-| bpe_16000-d0.1-s2 | 2 → 2 | 44.47 → 44.47 | 43.43 → 43.43 |
-| bpe_16000-d0.1-s3 | 2 → 2.8 | 43.63 → 43.89 | 42.95 → 43.07 |
-| bpe_32000-d0.1-s1 | 2 → 2.8 | 43.30 → 43.45 | 42.44 → 42.59 |
-| unigram_8000-d0.1-s1 | 2 → 3.2 | 44.31 → 44.42 | 43.28 → 43.47 |
-| unigram_8000-d0.1-s2 | 2 → 3.6 | 44.22 → 44.29 | 43.49 → 43.57 |
-| unigram_8000-d0.1-s3 | 2 → 3.2 | 43.78 → 43.93 | 43.35 → 43.46 |
-| unigram_16000-d0.1-s1 | 2 → 3.2 | 43.82 → 43.98 | 43.36 → 43.43 |
-| unigram_32000-d0.1-s1 | 1.8 → 3.6 | 43.95 → 44.08 | 42.97 → 43.10 |
+| Run | Length penalty | Valid chrF++ | Test chrF++ | Test BLEU |
+|---|---|---|---|---|
+| bpe_8000-d0.1-s1 | 2 → 2.4 | 43.73 → 43.85 | 43.27 → 43.40 | 16.87 → 16.90 |
+| bpe_16000-d0.1-s1 | 2 → 3.6 | 44.13 → 44.17 | 43.28 → 43.40 | 16.65 → 15.64 |
+| bpe_16000-d0.1-s2 | 2 → 2 | 44.47 → 44.47 | 43.43 → 43.43 | 16.33 → 16.33 |
+| bpe_16000-d0.1-s3 | 2 → 2.8 | 43.63 → 43.89 | 42.95 → 43.07 | 16.51 → 16.56 |
+| bpe_32000-d0.1-s1 | 2 → 2.8 | 43.30 → 43.45 | 42.44 → 42.59 | 16.28 → 16.00 |
+| unigram_8000-d0.1-s1 | 2 → 3.2 | 44.31 → 44.42 | 43.28 → 43.47 | 16.63 → 16.57 |
+| unigram_8000-d0.1-s2 | 2 → 3.6 | 44.22 → 44.29 | 43.49 → 43.57 | 16.99 → 16.32 |
+| unigram_8000-d0.1-s3 | 2 → 3.2 | 43.78 → 43.93 | 43.35 → 43.46 | 16.69 → 16.27 |
+| unigram_16000-d0.1-s1 | 2 → 3.2 | 43.82 → 43.98 | 43.36 → 43.43 | 16.72 → 16.31 |
+| unigram_32000-d0.1-s1 | 1.8 → 3.6 | 43.95 → 44.08 | 42.97 → 43.10 | 16.26 → 15.00 |
+
+The penalty is chosen by chrF++, so test BLEU can fall where chrF++ rises.
 
 ## Teacher for distillation
 
