@@ -1,0 +1,181 @@
+{
+  "git_commit": "e5d20b3c0411dacd6d62f3ba44b2c9cf16ed4179",
+  "source": "data/wmt16_tr_en/valid.tr",
+  "source_sha256": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+  "sentences": 200,
+  "seed": 0,
+  "request_size": 16,
+  "clients": 16,
+  "required_scenarios": [
+    "one_by_one",
+    "fixed_requests"
+  ],
+  "required_passed": true,
+  "checks": [
+    {
+      "model": "student",
+      "served_model": "kd-6x2-d512-unigram_8000-d0.1-s1",
+      "compute_type": "int8_float16",
+      "modes": [
+        {
+          "mode": "fastapi-none",
+          "image_id": "sha256:2460fadd7a8cf46ea4358c1b70a8f005c1c1bd7510c57401f6a24490e244984a",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "f29b468854da39396b71aa10222288eb6f074709e2157bd8a14ac49af2882a1c"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "65565138d7fe90819d078f5f402df178e04e9ca553a16abd0f45faf2acf9aa87"
+          },
+          "concurrent": {
+            "identical": 200,
+            "outputs_sha256": "f29b468854da39396b71aa10222288eb6f074709e2157bd8a14ac49af2882a1c"
+          }
+        },
+        {
+          "mode": "fastapi-micro",
+          "image_id": "sha256:2460fadd7a8cf46ea4358c1b70a8f005c1c1bd7510c57401f6a24490e244984a",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "f29b468854da39396b71aa10222288eb6f074709e2157bd8a14ac49af2882a1c"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "65565138d7fe90819d078f5f402df178e04e9ca553a16abd0f45faf2acf9aa87"
+          },
+          "concurrent": {
+            "identical": 195,
+            "outputs_sha256": "f43dd8f04a56d78664694a940afc918218889061cb56cfe9db52320481d0da53"
+          }
+        },
+        {
+          "mode": "triton",
+          "image_id": "sha256:81c3989b9691cde94e3720b8292a698b8e3ce9e9413b318eb913db490a712a1f",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "f29b468854da39396b71aa10222288eb6f074709e2157bd8a14ac49af2882a1c"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "65565138d7fe90819d078f5f402df178e04e9ca553a16abd0f45faf2acf9aa87"
+          },
+          "concurrent": {
+            "identical": 195,
+            "outputs_sha256": "4865634d064d62321bbb2d94baa1346a0678efc1e84091922c58d74d68a67fe2"
+          }
+        }
+      ]
+    },
+    {
+      "model": "teacher",
+      "served_model": "unigram_8000-d0.3-s1",
+      "compute_type": "int8_float16",
+      "modes": [
+        {
+          "mode": "fastapi-none",
+          "image_id": "sha256:2460fadd7a8cf46ea4358c1b70a8f005c1c1bd7510c57401f6a24490e244984a",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "6f89f605db9d93aab39358c5de1772f66b781c26f847d8172e7cb628b0740575"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "b08a34b40aa15ae758911148a585145f4a4c72a03a0073cb2e844df0447da002"
+          },
+          "concurrent": {
+            "identical": 200,
+            "outputs_sha256": "6f89f605db9d93aab39358c5de1772f66b781c26f847d8172e7cb628b0740575"
+          }
+        },
+        {
+          "mode": "fastapi-micro",
+          "image_id": "sha256:2460fadd7a8cf46ea4358c1b70a8f005c1c1bd7510c57401f6a24490e244984a",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "6f89f605db9d93aab39358c5de1772f66b781c26f847d8172e7cb628b0740575"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "b08a34b40aa15ae758911148a585145f4a4c72a03a0073cb2e844df0447da002"
+          },
+          "concurrent": {
+            "identical": 179,
+            "outputs_sha256": "43f3826901a2a3ee5a18e03381bc145f6ebf8c596b9a444ce37e399eea94d9c3"
+          }
+        },
+        {
+          "mode": "triton",
+          "image_id": "sha256:81c3989b9691cde94e3720b8292a698b8e3ce9e9413b318eb913db490a712a1f",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "6f89f605db9d93aab39358c5de1772f66b781c26f847d8172e7cb628b0740575"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "b08a34b40aa15ae758911148a585145f4a4c72a03a0073cb2e844df0447da002"
+          },
+          "concurrent": {
+            "identical": 187,
+            "outputs_sha256": "b488966953a27a452e9eb693f5a1cdb4ee4e746ab1f654681c13ac821ad422ad"
+          }
+        }
+      ]
+    },
+    {
+      "model": "student",
+      "served_model": "kd-6x2-d512-unigram_8000-d0.1-s1",
+      "compute_type": "float32",
+      "modes": [
+        {
+          "mode": "fastapi-none",
+          "image_id": "sha256:2460fadd7a8cf46ea4358c1b70a8f005c1c1bd7510c57401f6a24490e244984a",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          },
+          "concurrent": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          }
+        },
+        {
+          "mode": "fastapi-micro",
+          "image_id": "sha256:2460fadd7a8cf46ea4358c1b70a8f005c1c1bd7510c57401f6a24490e244984a",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          },
+          "concurrent": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          }
+        },
+        {
+          "mode": "triton",
+          "image_id": "sha256:81c3989b9691cde94e3720b8292a698b8e3ce9e9413b318eb913db490a712a1f",
+          "one_by_one": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          },
+          "fixed_requests": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          },
+          "concurrent": {
+            "identical": 200,
+            "outputs_sha256": "c388253111ea6b00fe7d2b287c1f319365a3ac877b41bb9c0fac48230dbf06e4"
+          }
+        }
+      ]
+    }
+  ]
+}
