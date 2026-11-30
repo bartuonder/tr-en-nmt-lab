@@ -209,7 +209,7 @@ def pareto_figure(path: Path, rows: Sequence[dict[str, Any]]) -> Path:
         axes.annotate(
             label,
             (row["p50_ms"], row["test_chrf"]),
-            xytext=(0, 12),
+            xytext=(0, 18),
             textcoords="offset points",
             ha="center",
             fontsize=8.5,
