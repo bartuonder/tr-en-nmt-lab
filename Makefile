@@ -9,7 +9,7 @@ SERVER ?= fastapi
 
 .PHONY: setup lint test smoke
 .PHONY: data tokenizers iwslt14 train ablation eval teacher distill export benchmark
-.PHONY: bundle serve serve-down loadtest report environment
+.PHONY: bundle serve serve-down loadtest report environment comet
 
 setup:
 	uv sync $(UV_FLAGS)
@@ -83,12 +83,17 @@ loadtest:
 	$(SERVING) -m loadtest.identity --bundles runs/serving runs/serving-float32
 	$(SERVING) -m loadtest.run
 
+# COMET runs in its own environment (metrics/) because it needs older NumPy and transformers.
+comet:
+	uv run --project metrics --locked python metrics/score_comet.py
+
 # Rebuild every generated document and table from the results files.
 report:
 	$(PY) scripts/analyze.py
 	$(PY) scripts/distill_report.py
 	$(PY) scripts/benchmark_report.py --config configs/benchmark.yaml
 	$(SERVING) -m loadtest.report
+	$(PY) scripts/comet_report.py
 	$(PY) scripts/make_report.py --studies configs/studies/ablation.yaml \
 		configs/studies/seeds.yaml --docs
 	$(PY) scripts/check_consistency.py

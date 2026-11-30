@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).parents[1]
 MAKEFILE = (ROOT / "Makefile").read_text()
 PIPELINE = ["data", "tokenizers", "iwslt14", "ablation", "eval", "teacher", "distill"]
-PIPELINE += ["export", "benchmark", "bundle", "serve", "loadtest", "report"]
+PIPELINE += ["export", "benchmark", "bundle", "serve", "loadtest", "report", "comet"]
 OTHERS = ["setup", "lint", "test", "smoke", "train", "serve-down", "environment"]
 
 
@@ -31,7 +31,7 @@ def test_a_target_only_names_files_and_modules_that_exist(target: str) -> None:
     text = dry_run(target)
 
     assert text.strip()
-    for path in re.findall(r"(?:scripts|configs|serving)/[\w/.-]+\.(?:py|yaml)", text):
+    for path in re.findall(r"(?:scripts|configs|serving|metrics)/[\w/.-]+\.(?:py|yaml)", text):
         assert (ROOT / path).is_file(), path
     for module in re.findall(r"-m ((?:nmt|loadtest)\.\w+)", text):
         base = ROOT / ("src" if module.startswith("nmt") else "serving")

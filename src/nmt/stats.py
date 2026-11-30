@@ -22,6 +22,25 @@ def pooled_std(deviations: Sequence[float]) -> float:
     return math.sqrt(sum(d * d for d in deviations) / len(deviations))
 
 
+def paired_bootstrap_means(
+    a: Sequence[float], b: Sequence[float], samples: int = 1000, seed: int = 12345
+) -> float:
+    """p-value for the difference of the means of paired scores, computed as sacreBLEU's paired
+    bootstrap does: the same resamples for the same seed, and its count of extreme differences.
+    """
+    if len(a) != len(b) or not a:
+        raise ValueError("need two score lists of one length")
+    first, second = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    observed = abs(second.mean() - first.mean())
+    if observed == 0:
+        return 1.0
+    rng = np.random.default_rng(seed)
+    resamples = rng.choice(len(first), size=(samples, len(first)), replace=True)
+    differences = np.abs(second[resamples].mean(axis=1) - first[resamples].mean(axis=1))
+    extreme = int(np.sum(differences - differences.mean() > observed))
+    return (extreme + 1) / (samples + 1)
+
+
 def spearman(x: Sequence[float], y: Sequence[float]) -> float:
     """Spearman's rank correlation, with average ranks for ties."""
     if len(x) != len(y) or len(x) < 2:
