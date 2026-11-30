@@ -1,0 +1,29 @@
+{
+  "git_commit": "ea835a588b96c65fcbd71f60ad74f45d128598f0",
+  "chosen_dropout": 0.1,
+  "chosen_run": "bpe_16000-d0.1-s1",
+  "updates": 30000,
+  "window_updates": 5000,
+  "min_improvement": 0.01,
+  "extend_budget": false,
+  "candidates": [
+    {
+      "run": "bpe_16000-d0.1-s1",
+      "dropout": 0.1,
+      "valid_chrf": 44.1308288941785,
+      "valid_bleu": 18.191662275652746,
+      "best_nll_before_window": 2.5211458769907797,
+      "best_nll_in_window": 2.5804063253090948,
+      "relative_improvement": -0.023505362723813435
+    },
+    {
+      "run": "bpe_16000-d0.3-s1",
+      "dropout": 0.3,
+      "valid_chrf": 43.87945538932987,
+      "valid_bleu": 18.063268647674175,
+      "best_nll_before_window": 2.516651774020327,
+      "best_nll_in_window": 2.4551196596028917,
+      "relative_improvement": 0.024449991473845533
+    }
+  ]
+}

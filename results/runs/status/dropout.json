@@ -1,0 +1,18 @@
+{
+  "study": "dropout",
+  "git_commit": "ebc1f3dd6a4ac4cb409509faa2fb7d40b93b2597",
+  "runs": [
+    {
+      "name": "bpe_16000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "bpe_16000-d0.3-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    }
+  ]
+}
