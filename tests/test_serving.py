@@ -6,11 +6,12 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import torch
 
 from nmt.decode import DecodeConfig
 from nmt.engines import CT2Engine
 from nmt.serving import INFO_FILE, TOKENIZER_FILE, Translator, read_info
-from nmt.serving_bundle import ServingConfig, build_bundle
+from nmt.serving_bundle import ServingConfig, build_bundle, bundle_from_checkpoint
 from nmt.tokenizer import Tokenizer
 
 LINES = ["hükümet açıklama yaptı", "çok güzel bir şehir .", "üç gün", "ekonomi büyüme dedi ."]
@@ -115,3 +116,42 @@ def test_the_serving_runtime_does_not_import_torch() -> None:
     code = "import sys; import nmt.serving; sys.exit('torch' in sys.modules)"
 
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
+
+
+def test_a_bundle_can_be_made_from_a_checkpoint_alone(
+    serving_config: ServingConfig, bundle: Path, tmp_path: Path
+) -> None:
+    result = json.loads(Path(serving_config.student).read_text())
+    checkpoint = Path(result["checkpoint"]["path"])
+    settings = dict(
+        compute_type="float32",
+        decode=DecodeConfig(beam_size=3, length_penalty=1.5, max_length=12),
+        patience=2.0,
+    )
+    tokenizer = Path(result["tokenizer"])
+
+    target = bundle_from_checkpoint(checkpoint, tokenizer, tmp_path / "demo", **settings)
+
+    assert Translator(target, "cpu").translate(LINES) == Translator(bundle, "cpu").translate(LINES)
+    assert read_info(target).checkpoint_sha256 == result["checkpoint"]["sha256"]
+    with pytest.raises(ValueError, match="exists"):
+        bundle_from_checkpoint(checkpoint, tokenizer, target, **settings)
+
+
+def test_a_checkpoint_of_another_tokenizer_is_refused(
+    serving_config: ServingConfig, tmp_path: Path
+) -> None:
+    result = json.loads(Path(serving_config.student).read_text())
+    checkpoint = tmp_path / "other.pt"
+    payload = torch.load(result["checkpoint"]["path"], weights_only=True)
+    torch.save(payload | {"tokenizer_sha256": "0" * 64}, checkpoint)
+
+    with pytest.raises(ValueError, match="tokenizer"):
+        bundle_from_checkpoint(
+            checkpoint,
+            Path(result["tokenizer"]),
+            tmp_path / "demo",
+            compute_type="float32",
+            decode=DecodeConfig(),
+            patience=2.0,
+        )

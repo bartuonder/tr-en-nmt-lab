@@ -6,9 +6,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from nmt.benchmark_config import BenchmarkConfig, checked_checkpoint, export_path
+from nmt.checkpoint import load_model
 from nmt.config import load_config
+from nmt.decode import DecodeConfig
+from nmt.export import export_model
 from nmt.files import atomic_path, sha256_file
 from nmt.serving import TOKENIZER_FILE, BundleInfo, read_info, write_info
+from nmt.tokenizer import Tokenizer
 
 
 @dataclass
@@ -55,5 +59,40 @@ def build_bundle(config: ServingConfig, name: str) -> Path:
             shutil.copyfile(path, directory / file)
         write_info(directory, info)
         # A container user other than the owner has to read the files.
+        directory.chmod(0o755)
+    return target
+
+
+def bundle_from_checkpoint(
+    checkpoint: Path,
+    tokenizer_path: Path,
+    target: Path,
+    *,
+    compute_type: str,
+    decode: DecodeConfig,
+    patience: float,
+) -> Path:
+    """Export a checkpoint straight into a new bundle, for models without evaluation results."""
+    if target.exists():
+        raise ValueError(f"{target} exists; move it away to build another bundle")
+    model, payload = load_model(checkpoint)
+    if payload["tokenizer_sha256"] != sha256_file(tokenizer_path):
+        raise ValueError(f"{checkpoint} was trained with a different tokenizer")
+    with atomic_path(target) as directory:
+        export_model(model, Tokenizer(tokenizer_path), directory, compute_type)
+        shutil.copyfile(tokenizer_path, directory / TOKENIZER_FILE)
+        files = {path.name: sha256_file(path) for path in sorted(directory.iterdir())}
+        info = BundleInfo(
+            model=checkpoint.parent.parent.name,
+            checkpoint_sha256=sha256_file(checkpoint),
+            compute_type=compute_type,
+            beam_size=decode.beam_size,
+            length_penalty=decode.length_penalty,
+            max_length=decode.max_length,
+            patience=patience,
+            max_input_tokens=model.config.max_positions,
+            files=files,
+        )
+        write_info(directory, info)
         directory.chmod(0o755)
     return target

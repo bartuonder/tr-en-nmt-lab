@@ -164,7 +164,9 @@ def serving_config(tmp_path_factory: pytest.TempPathFactory, corpus: list[Path])
     )
     model = Transformer(shape).eval()
     checkpoint = directory / "best.pt"
-    save_checkpoint(checkpoint, model_checkpoint(model))
+    save_checkpoint(
+        checkpoint, model_checkpoint(model, tokenizer_sha256=sha256_file(tokenizer.model_path))
+    )
     result = {
         "name": "tiny",
         "tokenizer": str(tokenizer.model_path),
