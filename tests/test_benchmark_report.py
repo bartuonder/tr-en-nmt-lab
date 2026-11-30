@@ -68,7 +68,7 @@ def variants(tmp_path_factory: pytest.TempPathFactory) -> list[dict]:
                     "layers": {"encoder": encoder, "decoder": decoder, "d_model": dim},
                     "parameters": 1_000_000,
                     "size_bytes": 4_000_000 if engine != "ct2-int8" else 1_000_000,
-                    "decode": {"length_penalty": 1.5},
+                    "decode": {"length_penalty": 1.5, "beam_size": 5},
                     "latency": {"p50_ms": p50, "p95_ms": 2 * p50, "gpu": gpu, "passes": 3}
                     | {"sentences": 200},
                     "throughput": [

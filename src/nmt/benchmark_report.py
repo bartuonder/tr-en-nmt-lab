@@ -184,9 +184,22 @@ def pareto_figure(path: Path, rows: Sequence[dict[str, Any]]) -> Path:
             zorder=2,
         )
     low, high = min(row["p50_ms"] for row in rows), max(row["p50_ms"] for row in rows)
-    ticks = (5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000)
-    axes.set_xlim(low / 1.25, high * 1.25)
-    axes.xaxis.set_major_locator(FixedLocator([t for t in ticks if low / 1.25 <= t <= high * 1.25]))
+    for label in labels:
+        # Colour is not the only mark of a model: its fastest point carries the name.
+        row = min((r for r in rows if r["label"] == label), key=lambda r: r["p50_ms"])
+        axes.annotate(
+            label,
+            (row["p50_ms"], row["test_chrf"]),
+            xytext=(0, 12),
+            textcoords="offset points",
+            ha="center",
+            fontsize=8.5,
+            color=INK,
+        )
+    ticks = (1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200, 300, 500, 1000)
+    axes.set_xlim(low / 1.4, high * 1.4)
+    axes.margins(y=0.12)
+    axes.xaxis.set_major_locator(FixedLocator([t for t in ticks if low / 1.4 <= t <= high * 1.4]))
     axes.xaxis.set_minor_locator(NullLocator())
     axes.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
     axes.set_xlabel("p50 latency, one sentence, ms (log scale)", color=INK, fontsize=10)
@@ -311,8 +324,8 @@ def _header(variants: Sequence[Variant]) -> list[str]:
         "- The converter handled the model; no fallback export path was used. Each variant is",
         "  measured in its own process.",
         f"- Compute types reported by CTranslate2: {_compute_types(variants)}.",
-        f"- Latency: one sentence at a time, beam 5, raw text to raw text, "
-        f"{first['latency']['sentences']} validation",
+        f"- Latency: one sentence at a time, beam {first['decode']['beam_size']}, raw text to "
+        f"raw text, {first['latency']['sentences']} validation",
         f"  sentences, {settings['warmup_sentences']} warm-up sentences, "
         f"{first['latency']['passes']} passes, device synchronized.",
         f"- Throughput: the {first['throughput'][0]['sentences']} validation sentences in file "
