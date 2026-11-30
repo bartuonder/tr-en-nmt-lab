@@ -1,0 +1,15 @@
+# Export and benchmark of the teacher and the distilled students (docs/research_questions.md).
+teacher: results/teacher.json
+teacher_results: results/runs
+students: configs/studies/students.yaml
+student_prefix: kd-
+export_dir: runs/export
+output_dir: runs/benchmark
+results_dir: results/m7
+patience: 2.0
+sample_sentences: 200
+sample_seed: 0
+warmup_sentences: 20
+latency_passes: 3
+batch_sizes: [1, 8, 32, 128]
+throughput_repeats: 3

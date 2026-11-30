@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from nmt.benchmark_config import BenchmarkConfig
 from nmt.config import load_config
 from nmt.distill import DistillConfig
 from nmt.model import ModelConfig
@@ -13,6 +14,7 @@ from nmt.wmt16 import DataConfig
 
 CONFIGS = Path(__file__).parents[1] / "configs"
 SCHEMAS = {
+    "benchmark.yaml": BenchmarkConfig,
     "data.yaml": DataConfig,
     "distill.yaml": DistillConfig,
     "model.yaml": ModelConfig,
