@@ -1,0 +1,28 @@
+{
+  "git_commit": "1df1f19c1186c29c025f94929b455e3e5c16a03c",
+  "teacher": "unigram_8000-d0.3-s1",
+  "checkpoint_sha256": "710a58578a95ffae9615ac216b6ba47738d9405072967b869b93b7c596a9cd54",
+  "tokenizer_sha256": "69a8b2feb42d4de3b37f98fcd8870721f8dea3af8d920770884a971b0a389cc2",
+  "source_sha256": "1e1509abbec5742639fb58568cff56acff05be0193c13dd7f572ed8a0d8c8f1d",
+  "decode": {
+    "beam_size": 5,
+    "length_penalty": 3.6,
+    "max_length": 256
+  },
+  "precision": "fp32",
+  "shard_size": 5000,
+  "shards": 42,
+  "translation_seconds": 1200.8683934240034,
+  "restarts": [],
+  "sentences": 205109,
+  "empty_outputs": 0,
+  "outputs_with_repeated_phrases": 136,
+  "output_words": 4412068,
+  "words_per_source_word": 1.2189282382255198,
+  "words_per_original_target_word": 1.007192917616222,
+  "bleu_against_original_targets": 44.11218517612124,
+  "files": {
+    "train.tr": "1e1509abbec5742639fb58568cff56acff05be0193c13dd7f572ed8a0d8c8f1d",
+    "train.en": "2f67bf95cdaaf17ffce0544d7c83b5251fd8c916588b68a4961d1a8fc5c785ab"
+  }
+}

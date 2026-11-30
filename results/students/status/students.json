@@ -1,0 +1,42 @@
+{
+  "study": "students",
+  "git_commit": "1df1f19c1186c29c025f94929b455e3e5c16a03c",
+  "runs": [
+    {
+      "name": "kd-3x3-d256-unigram_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "kd-6x2-d512-unigram_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "kd-6x1-d512-unigram_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "real-3x3-d256-unigram_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "real-6x2-d512-unigram_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "real-6x1-d512-unigram_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    }
+  ]
+}
