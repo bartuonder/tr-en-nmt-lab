@@ -5,14 +5,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-import ctranslate2
 import torch
 from torch.nn.utils.rnn import pad_sequence
 
+from nmt.ct2_runtime import CT2Translator
 from nmt.decode import DecodeConfig, beam_search
 from nmt.model import Transformer
 from nmt.runtime import Precision, autocast
-from nmt.tokenizer import BOS_ID, EOS_ID, PAD_ID, Tokenizer
+from nmt.tokenizer import EOS_ID, PAD_ID, Tokenizer
 
 
 @dataclass
@@ -49,7 +49,7 @@ class TorchEngine:
         return Translations(self.tokenizer.decode(outputs), sum(map(len, outputs)))
 
 
-class CT2Engine:
+class CT2Engine(CT2Translator):
     def __init__(
         self,
         model_dir: Path,
@@ -59,28 +59,16 @@ class CT2Engine:
         compute_type: str,
         patience: float = 1.0,
     ) -> None:
-        self.translator = ctranslate2.Translator(
-            str(model_dir), device=device, compute_type=compute_type
+        super().__init__(
+            model_dir,
+            tokenizer,
+            device,
+            compute_type,
+            beam_size=decode.beam_size,
+            length_penalty=decode.length_penalty,
+            max_length=decode.max_length,
+            patience=patience,
         )
-        self.tokenizer, self.decode, self.patience = tokenizer, decode, patience
-        self.vocabulary = tokenizer.vocabulary()
-        self.ids = {piece: index for index, piece in enumerate(self.vocabulary)}
 
     def translate_batch(self, lines: Sequence[str]) -> Translations:
-        results = self.translator.translate_batch(
-            self.source_tokens(lines),
-            beam_size=self.decode.beam_size,
-            length_penalty=self.decode.length_penalty,
-            patience=self.patience,
-            max_decoding_length=self.decode.max_length,
-            min_decoding_length=0,
-            max_input_length=0,
-            suppress_sequences=[[self.vocabulary[PAD_ID]], [self.vocabulary[BOS_ID]]],
-        )
-        outputs = [[self.ids[piece] for piece in result.hypotheses[0]] for result in results]
-        return Translations(self.tokenizer.decode(outputs), sum(map(len, outputs)))
-
-    def source_tokens(self, lines: Sequence[str]) -> list[list[str]]:
-        """The pieces of each line with the end token, as ids map to them."""
-        encoded = self.tokenizer.encode(lines)
-        return [[self.vocabulary[i] for i in [*ids, EOS_ID]] for ids in encoded]
+        return Translations(*self.generate(lines))
