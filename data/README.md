@@ -45,14 +45,19 @@ OPUS package.
 
 ## License notes
 
-These notes record what the distributors state. They are not legal advice.
+These notes record what the distributors state, as read on 2026-12-01 unless noted. They are not
+legal advice.
 
-| Material | Statement found | Status |
+| Material | Statement found | Reading |
 |---|---|---|
-| SETIMES parallel corpus | The corpus compiler's page (<http://nlp.ffzg.hr/resources/corpora/setimes/>) and OPUS state CC-BY-SA; the compiler links version 3.0. The OPUS package says it "comes with the same license as the original sources". | CC-BY-SA as stated by the compiler |
-| Original SETimes.com articles | Terms of the original site were not examined. | to be verified |
-| newsdev2016 and newstest2016 | No license file for these sets in `dev.tgz` or `test.tgz`, and no license statement for them found on the task page. | to be verified |
+| SETIMES parallel corpus (OPUS package `v2`) | The README inside the downloaded package says the corpus was compiled by Nikola Ljubešić from setimes.com articles and is "provided under the CC-BY-SA license". The package's LICENSE file says it "comes with the same license as the original sources". The compiler's page, which linked version 3.0 when first read (2026-11-29), no longer answered. | CC-BY-SA as stated by the compiler |
+| Original SETimes.com articles | No terms of use of the original site were found. | no statement found |
+| newsdev2016 and newstest2016 | `dev.tgz` and `test.tgz` contain no license file, and the WMT16 task page states neither a license nor a permitted use. The WMT17 task page allows research use of the data released for WMT17; it does not speak about these sets. | no statement found |
 | Hugging Face packaging `wmt/wmt16` | Dataset card declares `license: unknown`. | unknown |
+| `Helsinki-NLP/opus-mt-tr-en` (reference only) | Model card declares `apache-2.0`. | as declared |
+| `facebook/nllb-200-distilled-600M` (reference only) | Model card declares `cc-by-nc-4.0` (non-commercial). | as declared |
+
+Check the terms yourself before redistributing data or models trained on it.
 
 ## Checksums
 
