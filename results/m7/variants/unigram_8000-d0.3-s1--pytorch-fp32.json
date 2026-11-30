@@ -1,0 +1,171 @@
+{
+  "git_commit": "a33492bb55894f25551c32c4bbfe730ad68efc57",
+  "model": "unigram_8000-d0.3-s1",
+  "engine": "pytorch-fp32",
+  "checkpoint_sha256": "710a58578a95ffae9615ac216b6ba47738d9405072967b869b93b7c596a9cd54",
+  "parameters": 35641344,
+  "layers": {
+    "encoder": 6,
+    "decoder": 6,
+    "d_model": 512
+  },
+  "device": {
+    "name": "NVIDIA GeForce RTX 4070 SUPER",
+    "driver": "621.40",
+    "memory_total_gib": 11.994140625
+  },
+  "decode": {
+    "beam_size": 5,
+    "length_penalty": 3.6,
+    "max_length": 256
+  },
+  "size_bytes": 142642792,
+  "torch": "2.14.1+cu126",
+  "settings": {
+    "teacher": "results/teacher.json",
+    "teacher_results": "results/runs",
+    "students": "configs/studies/students.yaml",
+    "student_prefix": "kd-",
+    "export_dir": "runs/export",
+    "output_dir": "runs/benchmark",
+    "results_dir": "results/m7",
+    "engines": [
+      "pytorch-fp32",
+      "pytorch-bf16",
+      "ct2-float32",
+      "ct2-float16",
+      "ct2-int8",
+      "ct2-int8_float16"
+    ],
+    "patience": 2.0,
+    "valid_source": "data/wmt16_tr_en/valid.tr",
+    "test_source": "data/wmt16_tr_en/test.tr",
+    "test_reference": "data/wmt16_tr_en/test.en",
+    "sample_sentences": 200,
+    "sample_seed": 0,
+    "warmup_sentences": 20,
+    "latency_passes": 3,
+    "batch_sizes": [
+      1,
+      8,
+      32,
+      128
+    ],
+    "throughput_repeats": 3,
+    "quality_batch": 64,
+    "device": "auto"
+  },
+  "valid_sha256": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+  "latency": {
+    "sentences": 200,
+    "passes": 3,
+    "p50_ms": 139.6227055010968,
+    "p95_ms": 433.64847925076896,
+    "mean_ms": 175.05161826348436,
+    "p50_ms_per_pass": [
+      135.4116834991146,
+      135.99034599974402,
+      144.91604649811052
+    ],
+    "gpu": {
+      "peak_vram_gib": 0.4951286315917969,
+      "sm_clock_mhz_median": 2130,
+      "sm_clock_mhz_min": 885,
+      "temperature_c_max": 51
+    }
+  },
+  "throughput": [
+    {
+      "batch_size": 1,
+      "sentences": 1001,
+      "output_tokens": 33495,
+      "seconds": [
+        182.05305590300122,
+        168.7367407749989,
+        185.91041695400054
+      ],
+      "sentences_per_second": 5.498397129534249,
+      "output_tokens_per_second": 183.98482702672294,
+      "gpu": {
+        "peak_vram_gib": 0.5146598815917969,
+        "sm_clock_mhz_median": 2115.0,
+        "sm_clock_mhz_min": 660,
+        "temperature_c_max": 53
+      }
+    },
+    {
+      "batch_size": 8,
+      "sentences": 1001,
+      "output_tokens": 33495,
+      "seconds": [
+        53.89568681200035,
+        48.905191798003216,
+        62.43751909999992
+      ],
+      "sentences_per_second": 18.572914813975775,
+      "output_tokens_per_second": 621.4783033907278,
+      "gpu": {
+        "peak_vram_gib": 0.6318473815917969,
+        "sm_clock_mhz_median": 2850.0,
+        "sm_clock_mhz_min": 1095,
+        "temperature_c_max": 44
+      }
+    },
+    {
+      "batch_size": 32,
+      "sentences": 1001,
+      "output_tokens": 33495,
+      "seconds": [
+        21.69054896900343,
+        17.00304734499514,
+        17.550838750001276
+      ],
+      "sentences_per_second": 57.03431125192961,
+      "output_tokens_per_second": 1908.4557995837986,
+      "gpu": {
+        "peak_vram_gib": 1.0029411315917969,
+        "sm_clock_mhz_median": 2835.0,
+        "sm_clock_mhz_min": 1800,
+        "temperature_c_max": 50
+      }
+    },
+    {
+      "batch_size": 128,
+      "sentences": 1001,
+      "output_tokens": 33495,
+      "seconds": [
+        12.11336036400462,
+        9.335730275997776,
+        10.292707726002845
+      ],
+      "sentences_per_second": 97.2533201803775,
+      "output_tokens_per_second": 3254.2457137280167,
+      "gpu": {
+        "peak_vram_gib": 3.151378631591797,
+        "sm_clock_mhz_median": 2835,
+        "sm_clock_mhz_min": 2100,
+        "temperature_c_max": 58
+      }
+    }
+  ],
+  "torch_peak_reserved_gib": 2.935546875,
+  "quality": {
+    "reused_from_evaluation": true,
+    "metrics": {
+      "bleu": {
+        "name": "BLEU",
+        "score": 16.894976212926686,
+        "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+      },
+      "chrf": {
+        "name": "chrF2++",
+        "score": 44.00099490334108,
+        "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+      }
+    },
+    "reference": "data/wmt16_tr_en/test.en",
+    "reference_sha256": "d3d06b4fdd885998f8e9fc657a980cee61ad282b223edde0601f9339bbef41ab",
+    "hypotheses": "runs/study/unigram_8000-d0.3-s1/eval/test.hyp",
+    "hypotheses_sha256": "f3632ffb1e85463ac571fbcdb6f97e530d660bafb7c407b1c1c8324e0f27ccbb"
+  }
+}

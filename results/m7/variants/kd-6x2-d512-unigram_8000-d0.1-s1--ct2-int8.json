@@ -1,0 +1,174 @@
+{
+  "git_commit": "a33492bb55894f25551c32c4bbfe730ad68efc57",
+  "model": "kd-6x2-d512-unigram_8000-d0.1-s1",
+  "engine": "ct2-int8",
+  "checkpoint_sha256": "f91d53938c7830b1acc927079164711e2184b7d3fbcfa36cb89913f3668ffcfd",
+  "parameters": 23023616,
+  "layers": {
+    "encoder": 6,
+    "decoder": 2,
+    "d_model": 512
+  },
+  "device": {
+    "name": "NVIDIA GeForce RTX 4070 SUPER",
+    "driver": "621.40",
+    "memory_total_gib": 11.994140625
+  },
+  "decode": {
+    "beam_size": 5,
+    "length_penalty": 1.4,
+    "max_length": 256
+  },
+  "size_bytes": 25604200,
+  "model_sha256": "4c1356f16e259c17c0588ba11e36b39179306e647980c287ff0580fff4f2826f",
+  "ctranslate2": "4.9.0",
+  "compute_type": "int8_float32",
+  "patience": 2.0,
+  "settings": {
+    "teacher": "results/teacher.json",
+    "teacher_results": "results/runs",
+    "students": "configs/studies/students.yaml",
+    "student_prefix": "kd-",
+    "export_dir": "runs/export",
+    "output_dir": "runs/benchmark",
+    "results_dir": "results/m7",
+    "engines": [
+      "pytorch-fp32",
+      "pytorch-bf16",
+      "ct2-float32",
+      "ct2-float16",
+      "ct2-int8",
+      "ct2-int8_float16"
+    ],
+    "patience": 2.0,
+    "valid_source": "data/wmt16_tr_en/valid.tr",
+    "test_source": "data/wmt16_tr_en/test.tr",
+    "test_reference": "data/wmt16_tr_en/test.en",
+    "sample_sentences": 200,
+    "sample_seed": 0,
+    "warmup_sentences": 20,
+    "latency_passes": 3,
+    "batch_sizes": [
+      1,
+      8,
+      32,
+      128
+    ],
+    "throughput_repeats": 3,
+    "quality_batch": 64,
+    "device": "auto"
+  },
+  "valid_sha256": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+  "latency": {
+    "sentences": 200,
+    "passes": 3,
+    "p50_ms": 45.0281379999069,
+    "p95_ms": 197.2480436441401,
+    "mean_ms": 64.93566475829236,
+    "p50_ms_per_pass": [
+      41.783969496464124,
+      40.65414799697464,
+      54.18278050274239
+    ],
+    "gpu": {
+      "peak_vram_gib": 0.2509880065917969,
+      "sm_clock_mhz_median": 2175.0,
+      "sm_clock_mhz_min": 555,
+      "temperature_c_max": 46
+    }
+  },
+  "throughput": [
+    {
+      "batch_size": 1,
+      "sentences": 1001,
+      "output_tokens": 32839,
+      "seconds": [
+        61.361415036000835,
+        66.27653450999787,
+        74.3634129810016
+      ],
+      "sentences_per_second": 15.10338474092966,
+      "output_tokens_per_second": 495.4845669404487,
+      "gpu": {
+        "peak_vram_gib": 0.24970626831054688,
+        "sm_clock_mhz_median": 2130.0,
+        "sm_clock_mhz_min": 525,
+        "temperature_c_max": 48
+      }
+    },
+    {
+      "batch_size": 8,
+      "sentences": 1001,
+      "output_tokens": 32802,
+      "seconds": [
+        14.473305763996905,
+        15.02028744299605,
+        17.168986715994834
+      ],
+      "sentences_per_second": 66.64319866040684,
+      "output_tokens_per_second": 2183.8463561025624,
+      "gpu": {
+        "peak_vram_gib": 0.2809562683105469,
+        "sm_clock_mhz_median": 2310.0,
+        "sm_clock_mhz_min": 1275,
+        "temperature_c_max": 48
+      }
+    },
+    {
+      "batch_size": 32,
+      "sentences": 1001,
+      "output_tokens": 32990,
+      "seconds": [
+        5.273045379995892,
+        5.557110355999612,
+        4.77680850699835
+      ],
+      "sentences_per_second": 189.83337480793304,
+      "output_tokens_per_second": 6256.346688225486,
+      "gpu": {
+        "peak_vram_gib": 0.3747062683105469,
+        "sm_clock_mhz_median": 2835,
+        "sm_clock_mhz_min": 2520,
+        "temperature_c_max": 52
+      }
+    },
+    {
+      "batch_size": 128,
+      "sentences": 1001,
+      "output_tokens": 33056,
+      "seconds": [
+        2.312674048996996,
+        2.2626034450004227,
+        2.0895997080006055
+      ],
+      "sentences_per_second": 442.4107115243135,
+      "output_tokens_per_second": 14609.718761386323,
+      "gpu": {
+        "peak_vram_gib": 0.7184562683105469,
+        "sm_clock_mhz_median": 2835.0,
+        "sm_clock_mhz_min": 2835,
+        "temperature_c_max": 54
+      }
+    }
+  ],
+  "torch_peak_reserved_gib": null,
+  "quality": {
+    "reused_from_evaluation": false,
+    "metrics": {
+      "bleu": {
+        "name": "BLEU",
+        "score": 16.59180368584981,
+        "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+      },
+      "chrf": {
+        "name": "chrF2++",
+        "score": 42.91764185448496,
+        "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+      }
+    },
+    "reference": "data/wmt16_tr_en/test.en",
+    "reference_sha256": "d3d06b4fdd885998f8e9fc657a980cee61ad282b223edde0601f9339bbef41ab",
+    "hypotheses": "runs/benchmark/kd-6x2-d512-unigram_8000-d0.1-s1--ct2-int8/test.hyp",
+    "hypotheses_sha256": "091d3bfd2695509bbaa71b42f799fb136fa0c2e064e8187a2559f4525761e6d1"
+  }
+}
