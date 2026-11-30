@@ -1,0 +1,31 @@
+# One sentence per row. Triton combines waiting requests into batches of at most 32 sentences,
+# delaying the oldest by at most 5 ms: the limits of the FastAPI micro-batching mode.
+name: "translator"
+backend: "python"
+max_batch_size: 32
+
+input [
+  {
+    name: "text"
+    data_type: TYPE_STRING
+    dims: [ 1 ]
+  }
+]
+output [
+  {
+    name: "translation"
+    data_type: TYPE_STRING
+    dims: [ 1 ]
+  }
+]
+
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]
+
+dynamic_batching {
+  max_queue_delay_microseconds: 5000
+}

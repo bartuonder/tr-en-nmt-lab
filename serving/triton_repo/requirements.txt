@@ -1,0 +1,5 @@
+# Installed without dependencies on top of the server image, which provides NumPy and PyYAML.
+# Versions are those of uv.lock (checked by the tests).
+ctranslate2==4.9.0
+nvidia-cublas-cu12==12.6.4.1
+sentencepiece==0.2.3
