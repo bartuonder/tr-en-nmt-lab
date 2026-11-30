@@ -124,3 +124,17 @@ def test_concurrent_answers_varied_only_with_quantized_weights() -> None:
         if check["compute_type"] == "float32":
             matches = {entry["concurrent"]["identical"] for entry in check["modes"]}
             assert matches == {identity["sentences"]}
+
+
+def test_the_two_bpe_differences_are_the_seed_pair_and_the_means() -> None:
+    first_seeds = FACTS["bpe_16k_32k"]()
+    runs = {
+        name: read(f"results/runs/{name}.json")
+        for name in ("bpe_16000-d0.1-s1", "bpe_32000-d0.1-s1")
+    }
+    scores = [run["test"]["metrics"]["chrf"]["score"] for run in runs.values()]
+
+    assert first_seeds == pytest.approx(scores[1] - scores[0])
+    seeds = [read(f"results/runs/bpe_16000-d0.1-s{n}.json") for n in (1, 2, 3)]
+    mean = sum(run["test"]["metrics"]["chrf"]["score"] for run in seeds) / 3
+    assert FACTS["bpe_16k_32k_means"]() == pytest.approx(scores[1] - mean)

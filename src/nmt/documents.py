@@ -374,6 +374,15 @@ def _serving_limit(key: str) -> int:
     return int(value)
 
 
+def _seed_mean_difference(first: str, second: str) -> float:
+    """Test chrF++ of ``second`` minus ``first``, each averaged over its seeds."""
+    means = {
+        entry["tokenizer_name"]: entry["test_chrf_mean"]
+        for entry in aggregate(study_runs("ablation", "seeds"))
+    }
+    return means[second] - means[first]
+
+
 def _spread_of_passes(pick: Callable[[list[float]], float]) -> float:
     return pick(sorted(row["p50_pass_spread"] for row in read("rq4")["rows"]))
 
@@ -386,6 +395,7 @@ FACTS: dict[str, Callable[[], Any]] = {
     "bpe_16k_32k": lambda: comparison("rq2", a="bpe_16000-d0.1-s1", b="bpe_32000-d0.1-s1")[
         "chrf_delta"
     ],
+    "bpe_16k_32k_means": lambda: _seed_mean_difference("bpe_16000", "bpe_32000"),
     "models_below_target": models_below_target,
     "benchmarked_models": lambda: len(read("equivalence")["models"]),
     "greedy_min": lambda: _identical("greedy", min),

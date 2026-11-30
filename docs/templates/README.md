@@ -13,8 +13,10 @@ The full account is in the [technical report](docs/report.md).
 
 ## Key findings
 
-- **Tokenizer.** Vocabularies of 32k pieces did worse than smaller ones with BPE
-  ({{ fact:bpe_16k_32k | +.2f }} chrF++ from 16k to 32k). Unigram beat BPE only at 32k, by
+- **Tokenizer.** Vocabularies of 32k pieces did worse than smaller ones with BPE: from 16k to
+  32k, {{ fact:bpe_16k_32k | +.2f }} chrF++ between the first seeds, the pair the planned test
+  compares ({{ fact:bpe_16k_32k_means | +.2f }} between the means of the table below, which
+  averages three seeds at 16k and has one at 32k). Unigram beat BPE only at 32k, by
   {{ fact:unigram32k_chrf | +.2f }} chrF++ (p {{ fact:unigram32k_chrf_p }}), and **that advantage
   disappears in BLEU**, where Unigram is {{ fact:unigram32k_bleu | abs.2f }} points *lower*
   (p {{ fact:unigram32k_bleu_p }}).

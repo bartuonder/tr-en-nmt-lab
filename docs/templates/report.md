@@ -105,8 +105,10 @@ and a requirement that a difference exceed twice the seed noise
 {{ fact:unigram32k_bleu | abs.2f }} points lower (p {{ fact:unigram32k_bleu_p }}). The result
 therefore depends on the metric and should not be read as better translations.
 
-**RQ2.** Going from 16k to 32k pieces lowered chrF++ for BPE
-({{ fact:bpe_16k_32k | .2f }}); between 8k and 16k nothing was detected for either algorithm.
+**RQ2.** Going from 16k to 32k pieces lowered chrF++ for BPE:
+{{ fact:bpe_16k_32k | .2f }} between the first seeds, which the planned test compares, and
+{{ fact:bpe_16k_32k_means | .2f }} between the means of the table, which averages three seeds at
+16k and has one at 32k. Between 8k and 16k nothing was detected for either algorithm.
 Both algorithms rank the sizes alike on test and differently on validation. All runs overfit
 before the end, the larger vocabularies earliest, so the comparison is conditional on the chosen
 dropout and budget.
