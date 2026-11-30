@@ -8,8 +8,10 @@ from nmt.documents import (
     DOCUMENTS,
     FACTS,
     check_documents,
+    comet_effect,
     comparison,
     latency_pairs,
+    metric_agreement,
     models_below_target,
     read,
     slower_beyond_spread,
@@ -150,3 +152,34 @@ def test_int8_float16_is_about_four_times_smaller_and_slower_than_float32() -> N
         assert 3.5 < base["size_mb"] / small["size_mb"] < 4.5
         assert small["p50_ms"] > base["p50_ms"]
     assert 0 < slower_beyond_spread("ct2-int8_float16") <= len(pairs)
+
+
+def test_the_metrics_agree_on_the_top_three_and_differ_where_stated() -> None:
+    rows = read("comet_analysis")["systems"]
+    for metric in ("comet", "chrf", "bleu"):
+        top = sorted(rows, key=lambda r: r[f"{metric}_rank"])[:3]
+        assert [r["system"] for r in top] == [
+            "nllb-200-distilled-600M",
+            "opus-mt-tr-en",
+            read("students")["teacher"],
+        ]
+    (pair,) = metric_agreement("comet", "chrf")["ordered_differently"]
+    assert all("6x2" in name for name in pair)
+    for pair in metric_agreement("comet", "bleu")["ordered_differently"]:
+        sizes = sorted(name.split("-")[1] for name in pair)
+        assert sizes == ["3x3", "6x1"]
+    ranks = {r["system"]: r["bleu_rank"] for r in rows}
+    for data in ("kd", "real"):
+        small, deep = (
+            next(v for k, v in ranks.items() if k.startswith(f"{data}-{size}"))
+            for size in ("3x3", "6x1")
+        )
+        assert deep < small
+
+
+def test_comet_leaves_the_picture_of_distillation_unchanged() -> None:
+    for student in ("3x3-d256", "6x1-d512"):
+        effect = comet_effect(student)
+        assert effect["comet_delta"] > 0 and effect["comet_p"] < 0.001
+        assert effect["chrf_delta"] > 0 and effect["bleu_delta"] > 0
+    assert comet_effect("6x2-d512")["comet_p"] > 0.05

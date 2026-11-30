@@ -39,13 +39,16 @@ The full account is in the [technical report](docs/report.md).
 
 ## Results
 
-Test set: newstest2016. BLEU and chrF++ are sacreBLEU scores on detokenized output.
+Test set: newstest2016. BLEU and chrF++ are sacreBLEU scores on detokenized output; COMET scores
+the same outputs.
 
 ### Systems
 
 {{ table:systems }}
 
-The reference systems are shown for orientation: they were pretrained on far more data.
+The reference systems are shown for orientation: they were pretrained on far more data. COMET
+(`Unbabel/wmt22-comet-da`, a learned metric) was added after the other results; how it compares
+with chrF++ and BLEU, and its caveats, are in the [report](docs/report.md).
 
 ### Tokenizer study
 
@@ -85,6 +88,7 @@ Details, including the identity check between the servers, are in
     scripts/     one script per pipeline step
     serving/     FastAPI service, Triton model repository, compose file, load test
     tests/       unit and integration tests
+    metrics/     the COMET scoring, with its own environment and lockfile
     results/     JSON and CSV written by the runs behind every reported number
     docs/        report, analysis documents, figures and document templates
     release/     model card, upload script and demo application
@@ -113,6 +117,8 @@ runs from the repository root. Times are those recorded in `results/`.
   scratch, move `results/` aside first; some tests check the recorded results and need it.
 - Each report records the commit it ran from and marks it `-dirty` if tracked files differ.
   Commit regenerated documents before running further reports.
+- `make comet` uses a separate environment (`metrics/`). The metric needs older library releases
+  that have published security advisories; it loads only the verified model files, offline.
 - `make iwslt14` is a check of the training pipeline on IWSLT14 German to English and is not
   needed for the later steps.
 - `make report` rebuilds the documents, including this README, and

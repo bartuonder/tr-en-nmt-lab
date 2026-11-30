@@ -244,6 +244,33 @@ words and precision. Conclusions that hold in only one of them are weak.
 
 {{ table:lengths }}
 
+**Post-hoc: a learned metric (COMET).** This comparison was added after all results above were
+known and belongs to none of the planned questions. COMET (Rei et al., 2020) scores a source, an
+output and a reference with a neural model; the model used is `Unbabel/wmt22-comet-da` (Rei et
+al., 2022), applied to the same {{ fact:scored_systems }} stored test outputs as chrF++ and BLEU.
+A system's score is the mean over sentences.
+
+{{ table:metric_ranks }}
+
+All three metrics put the two pretrained references first and the teacher next. Over all systems
+the rank correlation of COMET is {{ fact:rank_comet_chrf | .3f }} with chrF++ and
+{{ fact:rank_comet_bleu | .3f }} with BLEU, against {{ fact:rank_chrf_bleu | .3f }} between chrF++
+and BLEU. COMET and chrF++ differ on the order of {{ fact:pairs_comet_chrf }} of the
+{{ fact:system_pairs }} pairs of systems: the two 6+2 students, whose COMET scores differ by only
+{{ fact:comet_6x2_delta | .4f }}. COMET and BLEU differ on {{ fact:pairs_comet_bleu }} pairs,
+because BLEU places the 6+1 students above the 3+3 students.
+
+{{ table:comet_distillation }}
+
+COMET does not change the picture of distillation: it favours the distilled 3+3 and 6+1 students
+over their controls and detects no difference for 6+2 (p {{ fact:comet_6x2_p }}).
+
+Read these scores with care. COMET is itself a trained model: it can fail in ways the string
+metrics do not, its values have no direct meaning, and they cannot be compared with scores of
+another model or version. Its coverage of Turkish rests on its multilingual encoder, which lists
+Turkish; whether human judgements of Turkish to English, or any material of this test set, were
+part of its training was not examined. The paired bootstrap resamples sentences only.
+
 ## 10. Limitations
 
 - The training corpus is small and comes from one news source.
@@ -257,6 +284,8 @@ words and precision. Conclusions that hold in only one of them are weak.
   load generator shared the machine with the servers. CPU inference was not measured.
 - Neither server was tuned; one batching setting was used.
 - No error analysis is reported.
+- COMET was added after the results, uses one model version, and was not validated for this
+  language pair here.
 - Licenses of parts of the data could not be established (`data/README.md`).
 
 ## 11. Conclusion
@@ -285,6 +314,9 @@ the batch.
 - Popović, M. (2017). chrF++: words helping character n-grams. WMT.
 - Post, M. (2018). A Call for Clarity in Reporting BLEU Scores. WMT.
 - Press, O. and Wolf, L. (2017). Using the Output Embedding to Improve Language Models. EACL.
+- Rei, R., Stewart, C., Farinha, A. C. and Lavie, A. (2020). COMET: A Neural Framework for MT
+  Evaluation. EMNLP.
+- Rei, R. et al. (2022). COMET-22: Unbabel-IST 2022 Submission for the Metrics Shared Task. WMT.
 - Sennrich, R., Haddow, B. and Birch, A. (2016). Neural Machine Translation of Rare Words with
   Subword Units. ACL.
 - Tiedemann, J. (2012). Parallel Data, Tools and Interfaces in OPUS. LREC.

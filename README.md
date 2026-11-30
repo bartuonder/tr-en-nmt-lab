@@ -39,23 +39,26 @@ The full account is in the [technical report](docs/report.md).
 
 ## Results
 
-Test set: newstest2016. BLEU and chrF++ are sacreBLEU scores on detokenized output.
+Test set: newstest2016. BLEU and chrF++ are sacreBLEU scores on detokenized output; COMET scores
+the same outputs.
 
 ### Systems
 
-| System | Params (M) | Trained on | BLEU | chrF++ |
-|---|---|---|---|---|
-| teacher 6+6, d512 | 35.6 | WMT16 | 16.89 | 44.00 |
-| student 3+3, d256 | 6.0 | WMT16 sources, teacher output | 14.85 | 40.91 |
-| student 3+3, d256 | 6.0 | WMT16 | 13.14 | 40.26 |
-| student 6+2, d512 | 23.0 | WMT16 sources, teacher output | 16.62 | 42.88 |
-| student 6+2, d512 | 23.0 | WMT16 | 16.33 | 43.13 |
-| student 6+1, d512 | 19.9 | WMT16 sources, teacher output | 15.42 | 40.51 |
-| student 6+1, d512 | 19.9 | WMT16 | 13.72 | 39.61 |
-| `facebook/nllb-200-distilled-600M` (reference) | - | pretrained on far more data | 28.45 | 53.48 |
-| `Helsinki-NLP/opus-mt-tr-en` (reference) | - | pretrained on far more data | 25.03 | 50.85 |
+| System | Params (M) | Trained on | BLEU | chrF++ | COMET (post-hoc) |
+|---|---|---|---|---|---|
+| teacher 6+6, d512 | 35.6 | WMT16 | 16.89 | 44.00 | 0.7044 |
+| student 3+3, d256 | 6.0 | WMT16 sources, teacher output | 14.85 | 40.91 | 0.6683 |
+| student 3+3, d256 | 6.0 | WMT16 | 13.14 | 40.26 | 0.6440 |
+| student 6+2, d512 | 23.0 | WMT16 sources, teacher output | 16.62 | 42.88 | 0.6948 |
+| student 6+2, d512 | 23.0 | WMT16 | 16.33 | 43.13 | 0.6945 |
+| student 6+1, d512 | 19.9 | WMT16 sources, teacher output | 15.42 | 40.51 | 0.6642 |
+| student 6+1, d512 | 19.9 | WMT16 | 13.72 | 39.61 | 0.6425 |
+| `facebook/nllb-200-distilled-600M` (reference) | - | pretrained on far more data | 28.45 | 53.48 | 0.8428 |
+| `Helsinki-NLP/opus-mt-tr-en` (reference) | - | pretrained on far more data | 25.03 | 50.85 | 0.8307 |
 
-The reference systems are shown for orientation: they were pretrained on far more data.
+The reference systems are shown for orientation: they were pretrained on far more data. COMET
+(`Unbabel/wmt22-comet-da`, a learned metric) was added after the other results; how it compares
+with chrF++ and BLEU, and its caveats, are in the [report](docs/report.md).
 
 ### Tokenizer study
 
@@ -128,6 +131,7 @@ Details, including the identity check between the servers, are in
     scripts/     one script per pipeline step
     serving/     FastAPI service, Triton model repository, compose file, load test
     tests/       unit and integration tests
+    metrics/     the COMET scoring, with its own environment and lockfile
     results/     JSON and CSV written by the runs behind every reported number
     docs/        report, analysis documents, figures and document templates
     release/     model card, upload script and demo application
@@ -162,7 +166,8 @@ runs from the repository root. Times are those recorded in `results/`.
 | `make bundle` | exports | not recorded |
 | `make serve` | bundle, Docker with GPU | not recorded |
 | `make loadtest` | both service images, idle GPU | over 1.4 h (18 server runs and the identity check) |
-| `make report` | all results | not recorded |
+| `make comet` | stored test outputs, GPU, network | not recorded |
+| `make report` | all results and scores | not recorded |
 
 - Long steps belong in a detached session (for example `tmux`). Studies, distillation, the
   benchmark and the load test continue where they stopped when started again.
@@ -170,6 +175,8 @@ runs from the repository root. Times are those recorded in `results/`.
   scratch, move `results/` aside first; some tests check the recorded results and need it.
 - Each report records the commit it ran from and marks it `-dirty` if tracked files differ.
   Commit regenerated documents before running further reports.
+- `make comet` uses a separate environment (`metrics/`). The metric needs older library releases
+  that have published security advisories; it loads only the verified model files, offline.
 - `make iwslt14` is a check of the training pipeline on IWSLT14 German to English and is not
   needed for the later steps.
 - `make report` rebuilds the documents, including this README, and

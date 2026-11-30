@@ -167,17 +167,17 @@ data with the same settings. Students train for 30,000 updates with dropout
 0.1; these settings were fixed before the teacher check and
 were not tuned.
 
-| System | Params (M) | Trained on | BLEU | chrF++ |
-|---|---|---|---|---|
-| teacher 6+6, d512 | 35.6 | WMT16 | 16.89 | 44.00 |
-| student 3+3, d256 | 6.0 | WMT16 sources, teacher output | 14.85 | 40.91 |
-| student 3+3, d256 | 6.0 | WMT16 | 13.14 | 40.26 |
-| student 6+2, d512 | 23.0 | WMT16 sources, teacher output | 16.62 | 42.88 |
-| student 6+2, d512 | 23.0 | WMT16 | 16.33 | 43.13 |
-| student 6+1, d512 | 19.9 | WMT16 sources, teacher output | 15.42 | 40.51 |
-| student 6+1, d512 | 19.9 | WMT16 | 13.72 | 39.61 |
-| `facebook/nllb-200-distilled-600M` (reference) | - | pretrained on far more data | 28.45 | 53.48 |
-| `Helsinki-NLP/opus-mt-tr-en` (reference) | - | pretrained on far more data | 25.03 | 50.85 |
+| System | Params (M) | Trained on | BLEU | chrF++ | COMET (post-hoc) |
+|---|---|---|---|---|---|
+| teacher 6+6, d512 | 35.6 | WMT16 | 16.89 | 44.00 | 0.7044 |
+| student 3+3, d256 | 6.0 | WMT16 sources, teacher output | 14.85 | 40.91 | 0.6683 |
+| student 3+3, d256 | 6.0 | WMT16 | 13.14 | 40.26 | 0.6440 |
+| student 6+2, d512 | 23.0 | WMT16 sources, teacher output | 16.62 | 42.88 | 0.6948 |
+| student 6+2, d512 | 23.0 | WMT16 | 16.33 | 43.13 | 0.6945 |
+| student 6+1, d512 | 19.9 | WMT16 sources, teacher output | 15.42 | 40.51 | 0.6642 |
+| student 6+1, d512 | 19.9 | WMT16 | 13.72 | 39.61 | 0.6425 |
+| `facebook/nllb-200-distilled-600M` (reference) | - | pretrained on far more data | 28.45 | 53.48 | 0.8428 |
+| `Helsinki-NLP/opus-mt-tr-en` (reference) | - | pretrained on far more data | 25.03 | 50.85 | 0.8307 |
 
 | Student | chrF++ distilled | chrF++ real data | Δ chrF++ (p) | Δ BLEU (p) |
 |---|---|---|---|---|
@@ -315,6 +315,47 @@ words and precision. Conclusions that hold in only one of them are weak.
 | `nllb-200-distilled-600M` | 50.22 | 52.77 | 55.43 | 55.57 | 56.63 |
 | `opus-mt-tr-en` | 50.43 | 49.96 | 52.18 | 51.75 | 49.83 |
 
+**Post-hoc: a learned metric (COMET).** This comparison was added after all results above were
+known and belongs to none of the planned questions. COMET (Rei et al., 2020) scores a source, an
+output and a reference with a neural model; the model used is `Unbabel/wmt22-comet-da` (Rei et
+al., 2022), applied to the same 9 stored test outputs as chrF++ and BLEU.
+A system's score is the mean over sentences.
+
+| System | chrF++ (rank) | BLEU (rank) | COMET (rank) |
+|---|---|---|---|
+| `nllb-200-distilled-600M` | 53.48 (1) | 28.45 (1) | 0.8428 (1) |
+| `opus-mt-tr-en` | 50.85 (2) | 25.03 (2) | 0.8307 (2) |
+| teacher 6+6 | 44.00 (3) | 16.89 (3) | 0.7044 (3) |
+| student 6+2, distilled | 42.88 (5) | 16.62 (4) | 0.6948 (4) |
+| student 6+2, real data | 43.13 (4) | 16.33 (5) | 0.6945 (5) |
+| student 3+3, distilled | 40.91 (6) | 14.85 (7) | 0.6683 (6) |
+| student 6+1, distilled | 40.51 (7) | 15.42 (6) | 0.6642 (7) |
+| student 3+3, real data | 40.26 (8) | 13.14 (9) | 0.6440 (8) |
+| student 6+1, real data | 39.61 (9) | 13.72 (8) | 0.6425 (9) |
+
+All three metrics put the two pretrained references first and the teacher next. Over all systems
+the rank correlation of COMET is 0.983 with chrF++ and
+0.967 with BLEU, against 0.950 between chrF++
+and BLEU. COMET and chrF++ differ on the order of 1 of the
+36 pairs of systems: the two 6+2 students, whose COMET scores differ by only
+0.0003. COMET and BLEU differ on 2 pairs,
+because BLEU places the 6+1 students above the 3+3 students.
+
+| Student | Δ chrF++ (p) | Δ BLEU (p) | Δ COMET (p) |
+|---|---|---|---|
+| 3+3, d256 | +0.66 (<0.001) | +1.70 (<0.001) | +0.0243 (<0.001) |
+| 6+2, d512 | -0.25 (0.038) | +0.29 (0.063) | +0.0003 (0.352) |
+| 6+1, d512 | +0.91 (<0.001) | +1.70 (<0.001) | +0.0217 (<0.001) |
+
+COMET does not change the picture of distillation: it favours the distilled 3+3 and 6+1 students
+over their controls and detects no difference for 6+2 (p 0.352).
+
+Read these scores with care. COMET is itself a trained model: it can fail in ways the string
+metrics do not, its values have no direct meaning, and they cannot be compared with scores of
+another model or version. Its coverage of Turkish rests on its multilingual encoder, which lists
+Turkish; whether human judgements of Turkish to English, or any material of this test set, were
+part of its training was not examined. The paired bootstrap resamples sentences only.
+
 ## 10. Limitations
 
 - The training corpus is small and comes from one news source.
@@ -328,6 +369,8 @@ words and precision. Conclusions that hold in only one of them are weak.
   load generator shared the machine with the servers. CPU inference was not measured.
 - Neither server was tuned; one batching setting was used.
 - No error analysis is reported.
+- COMET was added after the results, uses one model version, and was not validated for this
+  language pair here.
 - Licenses of parts of the data could not be established (`data/README.md`).
 
 ## 11. Conclusion
@@ -356,6 +399,9 @@ the batch.
 - Popović, M. (2017). chrF++: words helping character n-grams. WMT.
 - Post, M. (2018). A Call for Clarity in Reporting BLEU Scores. WMT.
 - Press, O. and Wolf, L. (2017). Using the Output Embedding to Improve Language Models. EACL.
+- Rei, R., Stewart, C., Farinha, A. C. and Lavie, A. (2020). COMET: A Neural Framework for MT
+  Evaluation. EMNLP.
+- Rei, R. et al. (2022). COMET-22: Unbabel-IST 2022 Submission for the Metrics Shared Task. WMT.
 - Sennrich, R., Haddow, B. and Birch, A. (2016). Neural Machine Translation of Rare Words with
   Subword Units. ACL.
 - Tiedemann, J. (2012). Parallel Data, Tools and Interfaces in OPUS. LREC.

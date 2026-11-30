@@ -27,6 +27,8 @@ TEMPLATES = Path("docs/templates")
 
 ALIASES = {
     "analysis": "results/analysis.json",
+    "comet": "results/comet/scores.json",
+    "comet_analysis": "results/comet/analysis.json",
     "data": "results/data_stats.json",
     "distill": "results/m6/distill.json",
     "dropout": "results/dropout_selection.json",
@@ -73,7 +75,24 @@ def _model_name(label: str) -> str:
     return label.removesuffix(" d512") if label.startswith("teacher") else label
 
 
+def _comet_scores() -> dict[str, float]:
+    return {entry["system"]: entry["score"] for entry in read("comet")["systems"]}
+
+
+def system_label(name: str) -> str:
+    """A short name: "teacher 6+6", "student 3+3, distilled" or a reference model's id."""
+    summary = read("students")
+    for row in summary["systems"]:
+        if row["system"] == name == summary["teacher"]:
+            return f"teacher {row['layers']}"
+        if row["system"] == name:
+            data = "distilled" if row["data"] == "distilled" else "real data"
+            return f"student {row['layers']}, {data}"
+    return f"`{name}`"
+
+
 def systems_table() -> str:
+    comet = _comet_scores()
     rows = []
     for row in read("students")["systems"]:
         role = "teacher" if row["system"] == read("students")["teacher"] else "student"
@@ -84,6 +103,7 @@ def systems_table() -> str:
                 "WMT16" if row["data"] == "real" else "WMT16 sources, teacher output",
                 f"{row['test_bleu']:.2f}",
                 f"{row['test_chrf']:.2f}",
+                f"{comet[row['system']]:.4f}",
             ]
         )
     for reference in read("analysis")["references"]:
@@ -94,9 +114,40 @@ def systems_table() -> str:
                 "pretrained on far more data",
                 f"{reference['test']['bleu']['score']:.2f}",
                 f"{reference['test']['chrf']['score']:.2f}",
+                f"{comet[reference['name']]:.4f}",
             ]
         )
-    return markdown_table(["System", "Params (M)", "Trained on", "BLEU", "chrF++"], rows)
+    header = ["System", "Params (M)", "Trained on", "BLEU", "chrF++", "COMET (post-hoc)"]
+    return markdown_table(header, rows)
+
+
+def metric_ranks_table() -> str:
+    rows = [
+        [
+            system_label(row["system"]),
+            f"{row['chrf']:.2f} ({row['chrf_rank']})",
+            f"{row['bleu']:.2f} ({row['bleu_rank']})",
+            f"{row['comet']:.4f} ({row['comet_rank']})",
+        ]
+        for row in sorted(read("comet_analysis")["systems"], key=lambda r: r["comet_rank"])
+    ]
+    return markdown_table(["System", "chrF++ (rank)", "BLEU (rank)", "COMET (rank)"], rows)
+
+
+def comet_distillation_table() -> str:
+    rows = []
+    for effect in read("comet_analysis")["distilled_against_real"]:
+        layers, d_model = effect["student"].split("-d")
+        rows.append(
+            [
+                f"{layers.replace('x', '+')}, d{d_model}",
+                f"{effect['chrf_delta']:+.2f} ({_p(effect['chrf_p'])})",
+                f"{effect['bleu_delta']:+.2f} ({_p(effect['bleu_p'])})",
+                f"{effect['comet_delta']:+.4f} ({_p(effect['comet_p'])})",
+            ]
+        )
+    header = ["Student", "Δ chrF++ (p)", "Δ BLEU (p)", "Δ COMET (p)"]
+    return markdown_table(header, rows)
 
 
 def tokenizer_table() -> str:
@@ -292,11 +343,13 @@ def length_table() -> str:
 
 TABLES: dict[str, Callable[[], str]] = {
     "benchmark": benchmark_table,
+    "comet_distillation": comet_distillation_table,
     "distillation": distillation_table,
     "durations": durations_table,
     "equivalence": equivalence_table,
     "identity": identity_table,
     "lengths": length_table,
+    "metric_ranks": metric_ranks_table,
     "rq4": rq4_table,
     "serving": serving_table,
     "study_tests": study_tests_table,
@@ -398,6 +451,22 @@ def slower_beyond_spread(engine: str) -> int:
     )
 
 
+def metric_agreement(first: str, second: str) -> dict[str, Any]:
+    """How two metrics order all scored systems."""
+    (entry,) = [
+        e
+        for e in read("comet_analysis")["agreement"]
+        if (e["first"], e["second"]) == (first, second)
+    ]
+    return entry
+
+
+def comet_effect(student: str) -> dict[str, Any]:
+    effects = read("comet_analysis")["distilled_against_real"]
+    (entry,) = [e for e in effects if e["student"] == student]
+    return entry
+
+
 def _spread_of_passes(pick: Callable[[list[float]], float]) -> float:
     return pick(sorted(row["p50_pass_spread"] for row in read("rq4")["rows"]))
 
@@ -412,6 +481,15 @@ FACTS: dict[str, Callable[[], Any]] = {
     ],
     "bpe_16k_32k_means": lambda: _seed_mean_difference("bpe_16000", "bpe_32000"),
     "int8_float16_slower": lambda: slower_beyond_spread("ct2-int8_float16"),
+    "scored_systems": lambda: len(read("comet")["systems"]),
+    "rank_comet_chrf": lambda: metric_agreement("comet", "chrf")["spearman"],
+    "rank_comet_bleu": lambda: metric_agreement("comet", "bleu")["spearman"],
+    "rank_chrf_bleu": lambda: metric_agreement("chrf", "bleu")["spearman"],
+    "system_pairs": lambda: metric_agreement("comet", "chrf")["pairs"],
+    "pairs_comet_chrf": lambda: len(metric_agreement("comet", "chrf")["ordered_differently"]),
+    "pairs_comet_bleu": lambda: len(metric_agreement("comet", "bleu")["ordered_differently"]),
+    "comet_6x2_delta": lambda: comet_effect("6x2-d512")["comet_delta"],
+    "comet_6x2_p": lambda: _p(comet_effect("6x2-d512")["comet_p"]),
     "models_below_target": models_below_target,
     "benchmarked_models": lambda: len(read("equivalence")["models"]),
     "greedy_min": lambda: _identical("greedy", min),
