@@ -241,6 +241,7 @@ def test_the_analysis_is_written_from_its_numbers(
     ranking = result["research_questions"]["rq2"]["ranking_valid"]
     assert sorted(ranking["bpe"]) == list(SIZES)
     assert "Validation loss" in text and "On validation" in text
+    assert "on test and" in text and "on validation." in text
     assert "cc-by-4.0" in text
     assert "None" not in text and "nan" not in text.split()
 

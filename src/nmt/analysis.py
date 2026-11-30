@@ -529,10 +529,10 @@ def _answer_rq1(rows: Sequence[dict[str, Any]]) -> str:
 
 def _answer_rq2(rq2: dict[str, Any]) -> str:
     supported = [row for row in rq2["comparisons"] if row["supported"]]
+    same_on_validation = rq2["ranking_valid"]["bpe"] == rq2["ranking_valid"]["unigram"]
     order = (
-        "Both algorithms rank the sizes alike"
-        if rq2["consistent"]
-        else "The algorithms rank the sizes differently"
+        f"The algorithms rank the sizes {_alike(rq2['consistent'])} on test and "
+        f"{_alike(same_on_validation)} on validation"
     )
     if not supported:
         return f"No effect of vocabulary size was detected in any of the six tests. {order}."
@@ -545,6 +545,10 @@ def _answer_rq2(rq2: dict[str, Any]) -> str:
         f"Supported differences in {len(supported)} of {len(rq2['comparisons'])} tests: "
         f"{found}. {order}."
     )
+
+
+def _alike(same: bool) -> str:
+    return "alike" if same else "differently"
 
 
 def _answer_rq3(rq3: dict[str, Any]) -> str:
