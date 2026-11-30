@@ -1,6 +1,7 @@
 """Evaluate one run of a study: choose the length penalty on validation data, then score.
 
-The test set is translated once per checkpoint of a run and never takes part in a choice.
+The test set never takes part in a choice. It is translated once per checkpoint of a run, and
+again only if an extended grid changes the chosen penalty; the earlier result is then kept.
 """
 
 import argparse
@@ -28,6 +29,9 @@ from nmt.tokenizer import Tokenizer, tokenization_stats
 from nmt.watchdog import read_restarts
 
 CURVE_SPACING = 500
+# The grid first used, and the values added after most runs chose its upper end.
+FIRST_GRID = [0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
+GRID_EXTENSION = [2.4, 2.8, 3.2, 3.6, 4.0, 5.0, 6.0]
 
 
 @dataclass
@@ -38,9 +42,7 @@ class EvaluationPlan:
     test_reference: str = "data/wmt16_tr_en/test.en"
     test: bool = True
     select_by: Literal["chrf", "bleu"] = "chrf"
-    length_penalties: list[float] = field(
-        default_factory=lambda: [0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]
-    )
+    length_penalties: list[float] = field(default_factory=lambda: FIRST_GRID + GRID_EXTENSION)
     beam_size: int = 5
     max_length: int = 256
     max_tokens: int = 4000
@@ -98,26 +100,21 @@ def evaluate_run(run_dir: Path, plan: EvaluationPlan, results_path: Path) -> dic
         "precision": "fp32",
     }
     if previous is None:
-        result["selection"], result["valid"] = _select(run_dir, plan, tokenizer, model)
+        result["selection"], outputs = _select(plan, tokenizer, model, [])
+        chosen = outputs[result["selection"]["length_penalty"]]
+        result["valid"] = score_split(run_dir / "eval" / "valid.hyp", "valid", plan, chosen)
         result["evaluation_commit"] = commit
         result["test"] = None
     else:
-        for key in ("selection", "valid", "test", "evaluation_commit", "decode"):
-            result[key] = previous[key]
+        for key in ("selection", "valid", "test", "evaluation_commit", "decode", "original_grid"):
+            if key in previous:
+                result[key] = previous[key]
+        _extend(run_dir, plan, tokenizer, model, result, commit)
     write_json(results_path, result)
 
     if plan.test and result["test"] is None:
-        penalty = result["selection"]["length_penalty"]
-        print(f"test: translating with length penalty {penalty}", flush=True)
-        decode = DecodeConfig(
-            result["decode"]["beam_size"], penalty, result["decode"]["max_length"]
-        )
-        sources = read_lines(Path(plan.test_source))
-        hypotheses = translate(model, tokenizer, sources, decode, plan.max_tokens)
-        result["test"] = score_split(run_dir, "test", plan, hypotheses)
-        result["test"]["evaluation_commit"] = commit
+        _translate_test(run_dir / "eval", plan, tokenizer, model, result, commit)
         write_json(results_path, result)
-        print(f"test: {_brief(result['test'])}", flush=True)
     if torch.cuda.is_available():
         peak = torch.cuda.max_memory_reserved() / 1024**3
         # The largest value over all launches that translated something for this checkpoint.
@@ -130,12 +127,14 @@ def evaluate_run(run_dir: Path, plan: EvaluationPlan, results_path: Path) -> dic
 
 
 def _select(
-    run_dir: Path, plan: EvaluationPlan, tokenizer: Tokenizer, model: Transformer
-) -> tuple[dict[str, Any], dict[str, Any]]:
+    plan: EvaluationPlan, tokenizer: Tokenizer, model: Transformer, known: list[dict[str, Any]]
+) -> tuple[dict[str, Any], dict[float, list[str]]]:
+    """Translate the validation set at every penalty without a ``known`` row, then choose."""
     sources = read_lines(Path(plan.valid_source))
     references = read_lines(Path(plan.valid_reference))
-    grid, outputs = [], {}
-    for penalty in plan.length_penalties:
+    measured = {row["length_penalty"] for row in known}
+    grid, outputs = list(known), {}
+    for penalty in [p for p in plan.length_penalties if p not in measured]:
         decode = DecodeConfig(plan.beam_size, penalty, plan.max_length)
         outputs[penalty] = translate(model, tokenizer, sources, decode, plan.max_tokens)
         metrics = score(outputs[penalty], references)
@@ -153,24 +152,78 @@ def _select(
             f"length ratio {row['length_ratio']:.3f}",
             flush=True,
         )
+    grid.sort(key=lambda row: row["length_penalty"])
     chosen = choose_length_penalty(grid, plan.select_by)
+    ends = (grid[0]["length_penalty"], grid[-1]["length_penalty"])
     selection = {
         "metric": plan.select_by,
         "grid": grid,
         "length_penalty": chosen,
-        "at_grid_edge": chosen in (min(plan.length_penalties), max(plan.length_penalties)),
+        "at_grid_edge": chosen in ends,
     }
-    return selection, score_split(run_dir, "valid", plan, outputs[chosen])
+    return selection, outputs
+
+
+def _extend(
+    run_dir: Path,
+    plan: EvaluationPlan,
+    tokenizer: Tokenizer,
+    model: Transformer,
+    result: dict[str, Any],
+    commit: str,
+) -> None:
+    """Add penalties the stored selection lacks; replace the outputs only if the choice moves."""
+    old = result["selection"]
+    stored = {row["length_penalty"] for row in old["grid"]}
+    if stored.issuperset(plan.length_penalties):
+        return
+    if plan.select_by != old["metric"]:
+        raise ValueError(f"the stored selection used {old['metric']}, not {plan.select_by}")
+    # The first selection is kept as it was; a later extension does not overwrite it.
+    result.setdefault(
+        "original_grid",
+        {key: result[key] for key in ("selection", "valid", "test", "evaluation_commit")},
+    )
+    selection, outputs = _select(plan, tokenizer, model, old["grid"])
+    result["selection"] = selection
+    result["evaluation_commit"] = commit
+    chosen = selection["length_penalty"]
+    if chosen == old["length_penalty"]:
+        return
+    # A new directory, so that the outputs behind the earlier scores remain.
+    directory = run_dir / f"eval-penalty-{chosen}"
+    result["valid"] = score_split(directory / "valid.hyp", "valid", plan, outputs[chosen])
+    if result["test"] is not None:
+        # The test scores must belong to the chosen penalty.
+        _translate_test(directory, plan, tokenizer, model, result, commit)
+
+
+def _translate_test(
+    directory: Path,
+    plan: EvaluationPlan,
+    tokenizer: Tokenizer,
+    model: Transformer,
+    result: dict[str, Any],
+    commit: str,
+) -> None:
+    penalty = result["selection"]["length_penalty"]
+    print(f"test: translating with length penalty {penalty}", flush=True)
+    stored = result["decode"]
+    decode = DecodeConfig(stored["beam_size"], penalty, stored["max_length"])
+    sources = read_lines(Path(plan.test_source))
+    hypotheses = translate(model, tokenizer, sources, decode, plan.max_tokens)
+    result["test"] = score_split(directory / "test.hyp", "test", plan, hypotheses)
+    result["test"]["evaluation_commit"] = commit
+    print(f"test: {_brief(result['test'])}", flush=True)
 
 
 def score_split(
-    run_dir: Path, split: str, plan: EvaluationPlan, hypotheses: list[str]
+    output: Path, split: str, plan: EvaluationPlan, hypotheses: list[str]
 ) -> dict[str, Any]:
-    """Write the output of one split under ``run_dir`` and score it against the plan."""
+    """Write the output of one split to ``output`` and score it against the plan."""
     source = Path(getattr(plan, f"{split}_source"))
     reference = Path(getattr(plan, f"{split}_reference"))
     references = read_lines(reference)
-    output = run_dir / "eval" / f"{split}.hyp"
     write_lines(output, hypotheses)
     detail = BLEU().corpus_score(hypotheses, [references])
     scored = {

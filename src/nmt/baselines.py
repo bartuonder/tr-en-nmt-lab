@@ -126,6 +126,7 @@ def evaluate_reference(
     }
     for split in ("valid", "test"):
         sources = read_lines(Path(getattr(plan, f"{split}_source")))
-        result[split] = score_split(runs_dir / reference.name, split, plan, translate(sources))
+        output = runs_dir / reference.name / "eval" / f"{split}.hyp"
+        result[split] = score_split(output, split, plan, translate(sources))
     write_json(results, result)
     return result

@@ -133,7 +133,12 @@ def _evaluated(results: Path, config: StudyConfig) -> bool:
         return False
     stored = yaml.safe_load(results.read_text(encoding="utf-8"))
     has_test = stored["test"] is not None
-    return stored["updates"] >= config.updates and (has_test or not config.evaluation.test)
+    measured = {row["length_penalty"] for row in stored["selection"]["grid"]}
+    return (
+        stored["updates"] >= config.updates
+        and (has_test or not config.evaluation.test)
+        and measured.issuperset(config.evaluation.length_penalties)
+    )
 
 
 def _last_update(run_dir: Path) -> int | None:
