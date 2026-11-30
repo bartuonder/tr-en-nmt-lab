@@ -1,203 +1,183 @@
-import asyncio
-import threading
-from collections.abc import Callable, Coroutine
+import itertools
 
+import numpy as np
 import pytest
+from torch.utils.data import DataLoader
 
-from fastapi_app.batching import MicroBatcher
+from nmt.data import ParallelDataset, TokenCorpus, collate, make_batches
 
-
-class Recorder:
-    """A translator that records its batches and can be held closed."""
-
-    def __init__(self, held: bool = False) -> None:
-        self.batches: list[list[str]] = []
-        self.release = threading.Event()
-        self.entered = threading.Event()
-        if not held:
-            self.release.set()
-
-    def __call__(self, sentences: list[str]) -> list[str]:
-        self.batches.append(sentences)
-        self.entered.set()
-        assert self.release.wait(10)
-        return [sentence.upper() for sentence in sentences]
+MAX_TOKENS = 256
+WORLD_SIZES = [1, 2, 3, 4, 7]
+SEEDS = [0, 1, 2]
 
 
-def run(scenario: Callable[[], Coroutine]) -> object:
-    return asyncio.run(asyncio.wait_for(scenario(), 20))
+def random_dataset(size: int, seed: int, longest: int = 60) -> ParallelDataset:
+    rng = np.random.default_rng(seed)
+    source = rng.integers(0, longest, size)
+    # Correlated like real sentence pairs, but not equal.
+    target = np.clip(source + rng.integers(-8, 9, size), 0, longest)
+    return ParallelDataset(
+        *(
+            TokenCorpus.from_sequences([[5] * length for length in lengths.tolist()])
+            for lengths in (source, target)
+        )
+    )
 
 
-async def behind_a_busy_translator(
-    translator: Recorder, batcher: MicroBatcher, requests: list[list[str]]
-) -> list[list[str]]:
-    """Queue the requests while a first one is being translated."""
-    batcher.start()
-    first = asyncio.create_task(batcher.submit(["first"]))
-    await asyncio.to_thread(translator.entered.wait, 10)
-    others = [asyncio.create_task(batcher.submit(request)) for request in requests]
-    await asyncio.sleep(0.05)
-    translator.release.set()
-    results = await asyncio.gather(first, *others)
-    await batcher.stop()
-    return results
+def batches_for(dataset: ParallelDataset, max_tokens: int = MAX_TOKENS, **kwargs: int) -> list:
+    options = {"seed": 1, "epoch": 0} | kwargs
+    return make_batches(dataset.source_lengths, dataset.target_lengths, max_tokens, **options)
 
 
-def test_waiting_requests_are_translated_together_and_answered_separately() -> None:
-    translator = Recorder(held=True)
-    batcher = MicroBatcher(translator, max_batch=8, max_wait_ms=1)
-
-    results = run(lambda: behind_a_busy_translator(translator, batcher, [["a"], ["b", "c"]]))
-
-    assert translator.batches == [["first"], ["a", "b", "c"]]
-    assert results == [["FIRST"], ["A"], ["B", "C"]]
-
-
-def test_a_batch_holds_whole_requests_up_to_the_limit() -> None:
-    translator = Recorder(held=True)
-    batcher = MicroBatcher(translator, max_batch=3, max_wait_ms=1)
-    requests = [["a", "b"], ["c", "d"], ["e"], ["f", "g", "h", "i"]]
-
-    results = run(lambda: behind_a_busy_translator(translator, batcher, requests))
-
-    # "c d" does not fit after "a b"; the oversized last request is not split.
-    assert translator.batches == [
-        ["first"],
-        ["a", "b"],
-        ["c", "d", "e"],
-        ["f", "g", "h", "i"],
+def all_ranks(dataset: ParallelDataset, world_size: int, **kwargs: int) -> list[list]:
+    return [
+        batches_for(dataset, rank=rank, world_size=world_size, **kwargs)
+        for rank in range(world_size)
     ]
-    assert results[1:] == [["A", "B"], ["C", "D"], ["E"], ["F", "G", "H", "I"]]
 
 
-def test_without_merging_every_request_is_its_own_batch() -> None:
-    translator = Recorder(held=True)
-    batcher = MicroBatcher(translator, max_batch=8, max_wait_ms=1, merge=False)
+@pytest.mark.parametrize("world_size", WORLD_SIZES)
+@pytest.mark.parametrize("seed", SEEDS)
+def test_no_padded_batch_exceeds_the_token_budget(world_size: int, seed: int) -> None:
+    dataset = random_dataset(1000, seed)
 
-    run(lambda: behind_a_busy_translator(translator, batcher, [["a"], ["b", "c"], ["d"]]))
-
-    assert translator.batches == [["first"], ["a"], ["b", "c"], ["d"]]
-
-
-def test_a_batch_waits_for_later_requests() -> None:
-    translator = Recorder()
-    batcher = MicroBatcher(translator, max_batch=2, max_wait_ms=2000)
-
-    async def scenario() -> float:
-        batcher.start()
-        loop = asyncio.get_running_loop()
-        start = loop.time()
-        first = asyncio.create_task(batcher.submit(["a"]))
-        await asyncio.sleep(0.05)
-        await asyncio.gather(first, batcher.submit(["b"]))
-        await batcher.stop()
-        return loop.time() - start
-
-    elapsed = run(scenario)
-
-    # Full after the second request, long before the wait is over.
-    assert translator.batches == [["a", "b"]]
-    assert elapsed < 1
+    for shard in all_ranks(dataset, world_size, seed=seed):
+        for indices in shard:
+            batch = collate([dataset[i] for i in indices])
+            assert all(tensor.numel() <= MAX_TOKENS for tensor in batch)
 
 
-def test_a_lone_request_leaves_after_the_wait() -> None:
-    translator = Recorder()
-    batcher = MicroBatcher(translator, max_batch=32, max_wait_ms=100)
+@pytest.mark.parametrize("world_size", WORLD_SIZES)
+@pytest.mark.parametrize("size", [7, 100, 1001])
+def test_every_sentence_is_used_exactly_once_per_epoch(world_size: int, size: int) -> None:
+    dataset = random_dataset(size, seed=size)
 
-    async def scenario() -> float:
-        batcher.start()
-        loop = asyncio.get_running_loop()
-        start = loop.time()
-        assert await batcher.submit(["a"]) == ["A"]
-        await batcher.stop()
-        return loop.time() - start
-
-    assert 0.095 <= run(scenario) < 1
+    for epoch in range(3):
+        shards = all_ranks(dataset, world_size, epoch=epoch)
+        used = sorted(itertools.chain.from_iterable(itertools.chain.from_iterable(shards)))
+        assert used == list(range(size))
 
 
-def test_sizes_are_reported() -> None:
-    translator, sizes = Recorder(held=True), []
-    batcher = MicroBatcher(translator, max_batch=8, max_wait_ms=1, on_batch=sizes.append)
+@pytest.mark.parametrize("world_size", WORLD_SIZES)
+@pytest.mark.parametrize("seed", SEEDS)
+def test_ranks_get_disjoint_shards_with_equally_many_batches(world_size: int, seed: int) -> None:
+    dataset = random_dataset(500, seed)
 
-    run(lambda: behind_a_busy_translator(translator, batcher, [["a"], ["b"]]))
+    shards = all_ranks(dataset, world_size, seed=seed)
 
-    assert sizes == [1, 2]
-
-
-@pytest.mark.parametrize("answer", ["raise", "short"])
-def test_a_failing_batch_fails_its_requests_and_the_next_one_works(answer: str) -> None:
-    def translate(sentences: list[str]) -> list[str]:
-        if "bad" not in sentences:
-            return sentences
-        if answer == "short":
-            return []
-        raise ValueError("boom")
-
-    batcher = MicroBatcher(translate, max_wait_ms=1)
-
-    async def scenario() -> None:
-        batcher.start()
-        with pytest.raises((ValueError, RuntimeError)):
-            await batcher.submit(["bad"])
-        assert await batcher.submit(["good"]) == ["good"]
-        await batcher.stop()
-
-    run(scenario)
+    assert len({len(shard) for shard in shards}) == 1
+    sentences = [set(itertools.chain.from_iterable(shard)) for shard in shards]
+    for first, second in itertools.combinations(sentences, 2):
+        assert first.isdisjoint(second)
+    assert all(batch for shard in shards for batch in shard)
 
 
-def test_a_cancelled_request_does_not_disturb_the_others() -> None:
-    translator = Recorder(held=True)
-    batcher = MicroBatcher(translator, max_batch=8, max_wait_ms=1)
+def test_batches_are_split_when_they_do_not_divide_between_ranks() -> None:
+    dataset = random_dataset(10, seed=0, longest=5)
 
-    async def scenario() -> list[str]:
-        batcher.start()
-        first = asyncio.create_task(batcher.submit(["first"]))
-        await asyncio.to_thread(translator.entered.wait, 10)
-        gone = asyncio.create_task(batcher.submit(["gone"]))
-        kept = asyncio.create_task(batcher.submit(["kept"]))
-        await asyncio.sleep(0.01)
-        gone.cancel()
-        translator.release.set()
-        await first
-        result = await kept
-        await batcher.stop()
-        return result
+    shards = all_ranks(dataset, world_size=4, max_tokens=1000)
 
-    assert run(scenario) == ["KEPT"]
+    assert [len(shard) for shard in shards] == [1, 1, 1, 1]
+    assert sorted(i for shard in shards for batch in shard for i in batch) == list(range(10))
 
 
-def test_stopping_fails_unanswered_requests() -> None:
-    translator = Recorder(held=True)
-    batcher = MicroBatcher(translator, max_batch=1)
+def test_the_same_seed_and_epoch_give_the_same_order() -> None:
+    dataset = random_dataset(1000, seed=0)
 
-    async def scenario() -> list:
-        batcher.start()
-        running = asyncio.create_task(batcher.submit(["running"]))
-        await asyncio.to_thread(translator.entered.wait, 10)
-        queued = asyncio.create_task(batcher.submit(["queued"]))
-        await asyncio.sleep(0.01)
-        loop = asyncio.get_running_loop()
-        start = loop.time()
-        loop.call_later(0.05, translator.release.set)
-        await batcher.stop()
-        # The event loop kept running, so the translator was released at once.
-        assert loop.time() - start < 5
-        return await asyncio.gather(running, queued, return_exceptions=True)
-
-    errors = run(scenario)
-
-    assert all(isinstance(error, RuntimeError) for error in errors)
+    assert batches_for(dataset, seed=3, epoch=5) == batches_for(dataset, seed=3, epoch=5)
 
 
-def test_submitting_to_a_stopped_batcher_is_an_error() -> None:
-    async def scenario() -> None:
-        with pytest.raises(RuntimeError, match="not running"):
-            await MicroBatcher(Recorder()).submit(["a"])
+@pytest.mark.parametrize("change", [{"seed": 4}, {"epoch": 6}, {"seed": 5, "epoch": 3}])
+def test_another_seed_or_epoch_gives_other_batches(change: dict[str, int]) -> None:
+    dataset = random_dataset(1000, seed=0)
+    reference = batches_for(dataset, seed=3, epoch=5)
 
-    run(scenario)
+    other = batches_for(dataset, **({"seed": 3, "epoch": 5} | change))
+
+    assert other != reference
+    # Batch membership changes too, not only the order of the batches.
+    assert set(map(frozenset, other)) != set(map(frozenset, reference))
 
 
-@pytest.mark.parametrize("settings", [{"max_batch": 0}, {"max_wait_ms": -1}])
-def test_impossible_limits_are_refused(settings: dict) -> None:
-    with pytest.raises(ValueError, match="max_batch"):
-        MicroBatcher(Recorder(), **settings)
+def test_order_is_stable_across_environments() -> None:
+    lengths = np.array([3, 9, 4, 8, 3, 9, 4, 8, 5, 5, 2, 7])
+
+    batches = make_batches(lengths, lengths[::-1].copy(), 20, seed=1, epoch=2)
+
+    assert batches == [[4, 2], [7, 3], [6, 9], [8, 11], [1, 5], [10, 0]]
+
+
+def test_the_budget_can_be_filled_exactly() -> None:
+    lengths = np.full(9, 10)
+
+    batches = make_batches(lengths, lengths, 30, seed=0, epoch=0)
+
+    assert sorted(len(batch) for batch in batches) == [3, 3, 3]
+
+
+def test_the_longer_side_decides_the_batch_size() -> None:
+    source, target = np.full(8, 2), np.full(8, 10)
+
+    for first, second in ((source, target), (target, source)):
+        batches = make_batches(first, second, 20, seed=0, epoch=0)
+        assert [len(batch) for batch in batches] == [2, 2, 2, 2]
+
+
+def test_batches_mix_lengths_in_random_order() -> None:
+    dataset = random_dataset(2000, seed=0)
+
+    widths = [dataset.source_lengths[batch].max() for batch in batches_for(dataset)]
+
+    assert widths != sorted(widths)
+    assert widths != sorted(widths, reverse=True)
+
+
+def test_bucketing_keeps_padding_small() -> None:
+    dataset = random_dataset(5000, seed=0)
+
+    batches = batches_for(dataset)
+
+    for lengths in (dataset.source_lengths, dataset.target_lengths):
+        padded = sum(len(batch) * lengths[batch].max() for batch in batches)
+        assert 1 - lengths.sum() / padded < 0.15
+
+
+def test_batches_drive_a_data_loader() -> None:
+    dataset = random_dataset(200, seed=0)
+    batches = batches_for(dataset)
+
+    loaded = list(DataLoader(dataset, batch_sampler=batches[2:], collate_fn=collate))
+
+    assert len(loaded) == len(batches) - 2
+    assert loaded[0].source.shape[0] == len(batches[2])
+
+
+def test_empty_data_gives_no_batches() -> None:
+    empty = np.array([], dtype=np.int64)
+
+    assert make_batches(empty, empty, 10, seed=0, epoch=0, rank=1, world_size=2) == []
+
+
+def test_a_sentence_longer_than_the_budget_is_an_error() -> None:
+    with pytest.raises(ValueError, match="sentence 1 has 11 tokens"):
+        make_batches(np.array([3, 4]), np.array([3, 11]), 10, seed=0, epoch=0)
+
+
+def test_fewer_sentences_than_ranks_is_an_error() -> None:
+    lengths = np.array([3, 4])
+
+    with pytest.raises(ValueError, match="ranks"):
+        make_batches(lengths, lengths, 10, seed=0, epoch=0, world_size=3)
+
+
+@pytest.mark.parametrize(("rank", "world_size"), [(-1, 1), (1, 1), (2, 2), (0, 0)])
+def test_invalid_rank_is_an_error(rank: int, world_size: int) -> None:
+    lengths = np.array([3, 4])
+
+    with pytest.raises(ValueError, match="rank"):
+        make_batches(lengths, lengths, 10, seed=0, epoch=0, rank=rank, world_size=world_size)
+
+
+def test_length_arrays_must_match() -> None:
+    with pytest.raises(ValueError, match="lengths"):
+        make_batches(np.array([3, 4]), np.array([3]), 10, seed=0, epoch=0)
