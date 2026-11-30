@@ -242,8 +242,11 @@ def _vocabulary_figure(runs: Sequence[dict[str, Any]]) -> Figure:
     panels[0].set_ylim(low - margin, high + margin)
     handles, labels = panels[0].get_legend_handles_labels()
     figure.legend(handles, labels, loc="outside upper right", frameon=False, ncols=2, fontsize=9)
+    title = "chrF++ by vocabulary size, seed 1"
+    if any(_replicated(runs, run) for run in runs):
+        title = "chrF++ by vocabulary size (bars: standard deviation over seeds; circles: seeds)"
     figure.suptitle(
-        "chrF++ by vocabulary size (bars: standard deviation over seeds; circles: single seeds)",
+        title,
         color=INK,
         fontsize=10,
         x=0.01,
@@ -286,7 +289,9 @@ def _curve_figure(runs: Sequence[dict[str, Any]]) -> Figure:
         panels[row][0].set_ylabel(label, color=MUTED, fontsize=9)
     handles, labels = panels[0][0].get_legend_handles_labels()
     figure.legend(handles, labels, loc="outside upper right", frameon=False, ncols=2, fontsize=9)
-    figure.suptitle("Learning curves, seed 1", color=INK, fontsize=10, x=0.01, ha="left")
+    # Each tokenizer splits text differently, so a loss per token means something else for each.
+    title = "Learning curves, seed 1. Loss per token is not comparable between tokenizers."
+    figure.suptitle(title, color=INK, fontsize=10, x=0.01, ha="left")
     return figure
 
 
