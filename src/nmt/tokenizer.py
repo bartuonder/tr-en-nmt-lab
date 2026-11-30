@@ -54,6 +54,10 @@ class Tokenizer:
     def vocab_size(self) -> int:
         return self._processor.get_piece_size()
 
+    def vocabulary(self) -> list[str]:
+        """Return the pieces in id order."""
+        return [self._processor.id_to_piece(i) for i in range(self.vocab_size)]
+
     def encode(self, lines: Sequence[str]) -> list[list[int]]:
         """Return the piece ids of each line, without BOS or EOS."""
         return self._processor.encode(list(lines), out_type=int)
