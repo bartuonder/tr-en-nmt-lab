@@ -1,0 +1,62 @@
+{
+  "git_commit": "d9299ce612786ba09b115c6b53050dabc2cc66c6",
+  "name": "nllb-200-distilled-600M",
+  "model_id": "facebook/nllb-200-distilled-600M",
+  "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+  "weights_sha256": "c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42",
+  "license": "cc-by-nc-4.0",
+  "source_language": "tur_Latn",
+  "target_language": "eng_Latn",
+  "decode": {
+    "beam_size": 5,
+    "max_new_tokens": 256,
+    "length_penalty": "model default",
+    "precision": "fp32"
+  },
+  "valid": {
+    "source": "data/wmt16_tr_en/valid.tr",
+    "source_sha256": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+    "reference": "data/wmt16_tr_en/valid.en",
+    "reference_sha256": "73b3f92f63b01a0cf8a576fc673293cea6ff68a85787175c972ca93a68b486cf",
+    "sentences": 1001,
+    "metrics": {
+      "bleu": {
+        "name": "BLEU",
+        "score": 30.26021047487307,
+        "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+      },
+      "chrf": {
+        "name": "chrF2++",
+        "score": 54.46929334355324,
+        "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+      }
+    },
+    "brevity_penalty": 0.9322222962784953,
+    "length_ratio": 0.93441877387666,
+    "hypotheses": "runs/references/nllb-200-distilled-600M/eval/valid.hyp",
+    "hypotheses_sha256": "7b1462f2228718bffb0a3190db2c454bc421ca56f92f7113f66102fe77aad588"
+  },
+  "test": {
+    "source": "data/wmt16_tr_en/test.tr",
+    "source_sha256": "9f3fd0b40b3ddcce1d894779ce25a9886092b3c08e47f1572a45000b9c4027c6",
+    "reference": "data/wmt16_tr_en/test.en",
+    "reference_sha256": "d3d06b4fdd885998f8e9fc657a980cee61ad282b223edde0601f9339bbef41ab",
+    "sentences": 3000,
+    "metrics": {
+      "bleu": {
+        "name": "BLEU",
+        "score": 28.4544714242027,
+        "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+      },
+      "chrf": {
+        "name": "chrF2++",
+        "score": 53.484339620659426,
+        "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+      }
+    },
+    "brevity_penalty": 0.9638501638687411,
+    "length_ratio": 0.9644880997355497,
+    "hypotheses": "runs/references/nllb-200-distilled-600M/eval/test.hyp",
+    "hypotheses_sha256": "32afc36557f3113dae52c32f06c546712cb014c420e6e76839c2113d576e92bc"
+  }
+}
