@@ -126,14 +126,21 @@ def expectations(rows: Sequence[dict[str, Any]], teacher: str) -> dict[str, Any]
     }
 
 
+def resolved_faster(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether the p50 of ``a`` is below that of ``b`` by more than either one's pass range."""
+    return b["p50_ms"] - a["p50_ms"] > max(a["p50_range_ms"], b["p50_range_ms"])
+
+
 def pareto_front(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Variants that no other is at least as good as in both quality and p50 latency."""
-    front, best = [], float("-inf")
-    for row in sorted(rows, key=lambda r: (r["p50_ms"], -r["test_chrf"])):
-        if row["test_chrf"] > best:
-            front.append(row)
-            best = row["test_chrf"]
-    return front
+    """Variants without a resolvably faster one of at least their quality, fastest first."""
+    front = [
+        row
+        for row in rows
+        if not any(
+            other["test_chrf"] >= row["test_chrf"] and resolved_faster(other, row) for other in rows
+        )
+    ]
+    return sorted(front, key=lambda r: r["p50_ms"])
 
 
 def write_csv(path: Path, rows: Sequence[dict[str, Any]]) -> None:
@@ -164,16 +171,26 @@ def pareto_figure(path: Path, rows: Sequence[dict[str, Any]]) -> Path:
     def area(size_mb: float) -> float:
         return 260 * size_mb / largest
 
-    front = pareto_front(rows)
-    axes.plot(
-        [row["p50_ms"] for row in front],
-        [row["test_chrf"] for row in front],
-        color=MUTED,
-        linewidth=1,
-        linestyle="--",
-        zorder=1,
-    )
+    for row in pareto_front(rows):
+        axes.scatter(
+            row["p50_ms"],
+            row["test_chrf"],
+            s=area(row["size_mb"]) * 2.2 + 60,
+            facecolors="none",
+            edgecolors=INK,
+            linewidths=0.7,
+            zorder=3,
+        )
     for row in rows:
+        axes.hlines(
+            row["test_chrf"],
+            row["p50_pass_low_ms"],
+            row["p50_pass_high_ms"],
+            color=colours[row["label"]],
+            linewidth=1,
+            alpha=0.6,
+            zorder=1,
+        )
         axes.scatter(
             row["p50_ms"],
             row["test_chrf"],
@@ -220,12 +237,24 @@ def pareto_figure(path: Path, rows: Sequence[dict[str, Any]]) -> Path:
     ]
     sizes = sorted({round(min(r["size_mb"] for r in rows)), round(largest)})
     scale = [handle(f"{size} MB", "o", GRID, area(size) ** 0.5) for size in sizes]
-    line = [Line2D([], [], color=MUTED, linestyle="--", linewidth=1, label="Pareto front")]
+    marks = [
+        Line2D([], [], color=MUTED, linewidth=1, label="range of the passes"),
+        Line2D(
+            [],
+            [],
+            linestyle="",
+            marker="o",
+            markersize=10,
+            markerfacecolor="none",
+            markeredgecolor=INK,
+            label="not dominated",
+        ),
+    ]
     options = {"frameon": False, "fontsize": 8.5, "title_fontsize": 9, "alignment": "left"}
     for title, handles, anchor in (
         ("Model", models, 1.0),
         ("Engine", engines, 0.72),
-        ("Marker area: size on disk", [*scale, *line], 0.34),
+        ("Marker area: size on disk", [*scale, *marks], 0.34),
     ):
         legend = figure.legend(
             handles=handles,
@@ -274,6 +303,9 @@ def _stability(variant: Variant) -> dict[str, Any]:
     gpu = latency["gpu"]
     return {
         "p50_ms_per_pass": " ".join(f"{value:.1f}" for value in passes),
+        "p50_pass_low_ms": min(passes),
+        "p50_pass_high_ms": max(passes),
+        "p50_range_ms": max(passes) - min(passes),
         "p50_pass_spread": (max(passes) - min(passes)) / latency["p50_ms"],
         "throughput_repeat_spread": max(
             (max(entry["seconds"]) - min(entry["seconds"])) / median(entry["seconds"])
@@ -288,6 +320,7 @@ def _against(reference: Variant, variant: Variant, comparisons: int) -> dict[str
         "chrf_loss",
         "latency_ratio",
         "p50_saved_ms",
+        "latency_resolved",
         "chrf_loss_per_10ms_saved",
         "chrf_p",
         "loss_detected",
@@ -301,13 +334,16 @@ def _against(reference: Variant, variant: Variant, comparisons: int) -> dict[str
     )
     loss = -result["chrf_delta"]
     saved = reference["latency"]["p50_ms"] - variant["latency"]["p50_ms"]
+    ranges = [_stability(v)["p50_range_ms"] for v in (reference, variant)]
+    resolved = abs(saved) > max(ranges)
     threshold = ALPHA / comparisons
     values = (
         loss,
         variant["latency"]["p50_ms"] / reference["latency"]["p50_ms"],
         saved,
-        # Not defined where nothing is saved.
-        loss / (saved / 10) if saved > 0 else None,
+        resolved,
+        # Not defined where nothing is saved, and not given where the saving is within the spread.
+        loss / (saved / 10) if saved > 0 and resolved else None,
         result["chrf_p"],
         loss > 0 and result["chrf_p"] < threshold,
     )
@@ -457,8 +493,10 @@ def _stability_section(rows: Sequence[dict[str, Any]]) -> list[str]:
             f"to {max(clocks):.0f} MHz."
         )
     lines += [
-        "**Latency and throughput differences of this order or smaller are not resolved**, which",
-        "includes most differences between the precisions of one model.",
+        "**Latency and throughput differences of this order or smaller are not resolved**, and",
+        "variants are not ordered by them. In the figure, a bar spans the p50 of the passes, and",
+        "a ring marks a variant for which no variant of at least its chrF++ is resolvably faster.",
+        "Throughput is listed without a ranking.",
         "",
     ]
     body = [
@@ -492,6 +530,7 @@ def _rq4_section(rows: Sequence[dict[str, Any]], read: dict[str, Any]) -> list[s
             f"{row['chrf_loss']:+.2f}",
             _number(row["p50_saved_ms"], 1),
             _number(row["latency_ratio"]),
+            "yes" if row["latency_resolved"] else "no",
             _number(row["chrf_loss_per_10ms_saved"], 3),
             "<0.001" if row["chrf_p"] < 0.001 else f"{row['chrf_p']:.3f}",
             "yes" if row["loss_detected"] else "no",
@@ -505,6 +544,7 @@ def _rq4_section(rows: Sequence[dict[str, Any]], read: dict[str, Any]) -> list[s
         "chrF++ lost",
         "p50 saved (ms)",
         "Latency ratio",
+        "Latency resolved",
         "chrF++ lost per 10 ms saved",
         "p",
         "Loss detected",
@@ -522,8 +562,9 @@ def _rq4_section(rows: Sequence[dict[str, Any]], read: dict[str, Any]) -> list[s
         "",
         "Each model decodes with its own length penalty. The PyTorch decoder searches longer at",
         "a higher penalty, so latency differences between models are not due to size alone; how",
-        "much the penalty contributes, in either engine, was not measured. The latency columns",
-        "also carry the timing noise described above.",
+        "much the penalty contributes, in either engine, was not measured. A latency difference",
+        "is resolved if the two p50 values differ by more than the larger range of their passes;",
+        "the last measure is given only for resolved savings.",
         "",
         *_table(header, body),
         "",

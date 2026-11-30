@@ -1,5 +1,4 @@
 import csv
-import itertools
 import json
 import random
 from pathlib import Path
@@ -11,6 +10,7 @@ from nmt.benchmark_report import (
     markdown_benchmark,
     pareto_figure,
     pareto_front,
+    resolved_faster,
     table,
     write_csv,
 )
@@ -118,6 +118,7 @@ def test_losses_are_measured_against_the_teacher_in_ctranslate2(rows: list[dict]
     assert small["chrf_loss"] == pytest.approx(reference["test_chrf"] - small["test_chrf"])
     assert small["p50_saved_ms"] == pytest.approx(15)
     assert small["latency_ratio"] == pytest.approx(25 / 40)
+    assert small["latency_resolved"] is True
     assert small["chrf_loss_per_10ms_saved"] == pytest.approx(small["chrf_loss"] / 1.5)
     assert small["loss_detected"] is True
 
@@ -136,6 +137,20 @@ def test_the_measure_is_undefined_where_nothing_is_saved(rows: list[dict]) -> No
     assert slower["p50_saved_ms"] == pytest.approx(-120)
     assert slower["chrf_loss_per_10ms_saved"] is None
     assert slower["chrf_loss"] == 0 and slower["loss_detected"] is False
+
+
+def test_the_measure_is_not_given_for_a_saving_within_the_spread(variants: list[dict]) -> None:
+    changed = [json.loads(json.dumps(variant)) for variant in variants]
+    for variant in changed:
+        if variant["model"] == "kd-3x3" and variant["engine"] == "ct2-float32":
+            # 15 ms are saved, but the passes of this variant lie 20 ms apart.
+            variant["latency"]["p50_ms_per_pass"] = [15.0, 25.0, 35.0]
+
+    small = row(table(changed, "teacher"), "kd-3x3", "ct2-float32")
+
+    assert small["latency_resolved"] is False
+    assert small["p50_saved_ms"] == pytest.approx(15)
+    assert small["chrf_loss_per_10ms_saved"] is None
 
 
 def test_expectations_are_read_by_their_thresholds(rows: list[dict]) -> None:
@@ -159,14 +174,38 @@ def test_a_slow_student_does_not_meet_the_expectation(rows: list[dict]) -> None:
     assert read["shallow_decoders_keep_quality"]["students"][0]["holds"] is False
 
 
-def test_the_front_keeps_only_undominated_variants(rows: list[dict]) -> None:
-    front = pareto_front(rows)
+def point(name: str, chrf: float, p50: float, spread: float) -> dict:
+    return {"model": name, "test_chrf": chrf, "p50_ms": p50, "p50_range_ms": spread}
 
-    names = [(r["model"], r["engine"]) for r in front]
-    # The 6+1 student is fastest and, with equal outputs per model, nothing slower repeats it.
-    assert names[0] == ("kd-6x1", "ct2-float32")
-    assert all(a["test_chrf"] < b["test_chrf"] for a, b in itertools.pairwise(front))
-    assert not any(model == "kd-3x3" for model, _ in names)
+
+@pytest.mark.parametrize(
+    ("first", "second", "faster"),
+    [
+        ((20.0, 2.0), (30.0, 2.0), True),
+        # The gap must exceed the larger of the two ranges.
+        ((20.0, 2.0), (30.0, 10.0), False),
+        ((20.0, 12.0), (30.0, 2.0), False),
+        ((30.0, 1.0), (20.0, 1.0), False),
+    ],
+)
+def test_latencies_are_ordered_only_beyond_the_spread(
+    first: tuple, second: tuple, faster: bool
+) -> None:
+    a, b = point("a", 1, *first), point("b", 1, *second)
+
+    assert resolved_faster(a, b) is faster
+
+
+def test_a_variant_is_dominated_only_by_a_resolvably_faster_one() -> None:
+    slow = point("slow", 40.0, 50.0, 2.0)
+    fast = point("fast", 41.0, 20.0, 2.0)
+    near = point("near", 41.5, 21.0, 4.0)
+    best = point("best", 45.0, 90.0, 2.0)
+
+    front = [row["model"] for row in pareto_front([slow, fast, near, best])]
+
+    # "near" is better than "fast" and not resolvably slower, so both stay.
+    assert front == ["fast", "near", "best"]
 
 
 def test_all_files_are_written_from_the_results(
@@ -210,6 +249,7 @@ def test_all_files_are_written_from_the_results(
         "holds",
         "differs by 30% of its value",
         "2000 to 2000 MHz",
+        "Latency resolved",
     ):
         assert expected in text
     assert "None" not in text
