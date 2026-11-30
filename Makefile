@@ -1,6 +1,6 @@
 # gpu: CUDA build of torch. cpu: CPU-only build, used in CI.
 TORCH_GROUP ?= gpu
-UV_FLAGS := --locked --no-default-groups --group dev --group $(TORCH_GROUP)
+UV_FLAGS := --locked --no-default-groups --group dev --group serve --group $(TORCH_GROUP)
 
 .PHONY: setup lint test smoke
 

@@ -23,7 +23,20 @@ dependencies = [
 [dependency-groups]
 cpu = ["torch>=2.14,<2.15"]
 gpu = ["torch>=2.14,<2.15"]
-dev = ["pytest>=9.2", "ruff>=0.17"]
+dev = ["httpx>=0.28.1,<0.29", "pytest>=9.2", "ruff>=0.17"]
+# Everything the FastAPI service imports, so that its image needs no other dependency.
+serve = [
+    "ctranslate2>=4.9.0,<4.9.1",
+    "fastapi>=0.163,<0.164",
+    "numpy>=2.4",
+    "prometheus-client>=0.26,<0.27",
+    "pyyaml>=6.0",
+    "sentencepiece>=0.2",
+    "uvicorn>=0.54,<0.55",
+]
+# cuBLAS for CTranslate2 where PyTorch does not provide it.
+serve-gpu = ["nvidia-cublas-cu12>=12.6,<12.7"]
+loadtest = ["locust>=2.47,<2.48"]
 # Only for translating with the pretrained reference systems.
 baselines = ["transformers>=5.22.2,<5.23"]
 
@@ -32,7 +45,7 @@ requires = ["uv_build>=0.13.10,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv]
-default-groups = ["dev", "gpu"]
+default-groups = ["dev", "gpu", "serve"]
 conflicts = [[{ group = "cpu" }, { group = "gpu" }]]
 environments = ["sys_platform == 'linux'"]
 
@@ -59,7 +72,7 @@ explicit = true
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests", "scripts"]
+src = ["src", "tests", "scripts", "serving"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
@@ -68,4 +81,5 @@ allowed-confusables = ["\u0131"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["serving"]
 addopts = ["--strict-config", "--strict-markers"]
