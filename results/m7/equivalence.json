@@ -1,0 +1,296 @@
+{
+  "git_commit": "67fdab4869b6698fbaab261d8a1c72e201eefe60",
+  "source": "data/wmt16_tr_en/valid.tr",
+  "source_sha256": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+  "sample_seed": 0,
+  "models": [
+    {
+      "model": "unigram_8000-d0.3-s1",
+      "sentences": 200,
+      "comparisons": [
+        {
+          "setting": "greedy",
+          "quantization": "float32",
+          "beam_size": 1,
+          "length_penalty": 3.6,
+          "patience": 2.0,
+          "identical": 200,
+          "identical_fraction": 1.0
+        },
+        {
+          "setting": "beam_penalty_1",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.0,
+          "patience": 2.0,
+          "identical": 196,
+          "identical_fraction": 0.98
+        },
+        {
+          "setting": "selected",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 3.6,
+          "patience": 2.0,
+          "identical": 125,
+          "identical_fraction": 0.625
+        },
+        {
+          "setting": "selected_default_patience",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 3.6,
+          "patience": 1.0,
+          "identical": 95,
+          "identical_fraction": 0.475
+        },
+        {
+          "setting": "selected",
+          "quantization": "float16",
+          "beam_size": 5,
+          "length_penalty": 3.6,
+          "patience": 2.0,
+          "identical": 110,
+          "identical_fraction": 0.55
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8",
+          "beam_size": 5,
+          "length_penalty": 3.6,
+          "patience": 2.0,
+          "identical": 93,
+          "identical_fraction": 0.465
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8_float16",
+          "beam_size": 5,
+          "length_penalty": 3.6,
+          "patience": 2.0,
+          "identical": 93,
+          "identical_fraction": 0.465
+        }
+      ],
+      "max_log_probability_difference": 1.6254140064120293e-05,
+      "max_blocked_probability": 0.000784499803557992,
+      "log_probability_sentences": 32
+    },
+    {
+      "model": "kd-3x3-d256-unigram_8000-d0.1-s1",
+      "sentences": 200,
+      "comparisons": [
+        {
+          "setting": "greedy",
+          "quantization": "float32",
+          "beam_size": 1,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 200,
+          "identical_fraction": 1.0
+        },
+        {
+          "setting": "beam_penalty_1",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.0,
+          "patience": 2.0,
+          "identical": 198,
+          "identical_fraction": 0.99
+        },
+        {
+          "setting": "selected",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 184,
+          "identical_fraction": 0.92
+        },
+        {
+          "setting": "selected_default_patience",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 1.0,
+          "identical": 147,
+          "identical_fraction": 0.735
+        },
+        {
+          "setting": "selected",
+          "quantization": "float16",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 171,
+          "identical_fraction": 0.855
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 140,
+          "identical_fraction": 0.7
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8_float16",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 140,
+          "identical_fraction": 0.7
+        }
+      ],
+      "max_log_probability_difference": 1.8313061445951462e-05,
+      "max_blocked_probability": 0.0024575465358793736,
+      "log_probability_sentences": 32
+    },
+    {
+      "model": "kd-6x2-d512-unigram_8000-d0.1-s1",
+      "sentences": 200,
+      "comparisons": [
+        {
+          "setting": "greedy",
+          "quantization": "float32",
+          "beam_size": 1,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 200,
+          "identical_fraction": 1.0
+        },
+        {
+          "setting": "beam_penalty_1",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.0,
+          "patience": 2.0,
+          "identical": 200,
+          "identical_fraction": 1.0
+        },
+        {
+          "setting": "selected",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 188,
+          "identical_fraction": 0.94
+        },
+        {
+          "setting": "selected_default_patience",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 1.0,
+          "identical": 167,
+          "identical_fraction": 0.835
+        },
+        {
+          "setting": "selected",
+          "quantization": "float16",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 180,
+          "identical_fraction": 0.9
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 156,
+          "identical_fraction": 0.78
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8_float16",
+          "beam_size": 5,
+          "length_penalty": 1.4,
+          "patience": 2.0,
+          "identical": 156,
+          "identical_fraction": 0.78
+        }
+      ],
+      "max_log_probability_difference": 1.735566183924675e-05,
+      "max_blocked_probability": 0.0013617576332762837,
+      "log_probability_sentences": 32
+    },
+    {
+      "model": "kd-6x1-d512-unigram_8000-d0.1-s1",
+      "sentences": 200,
+      "comparisons": [
+        {
+          "setting": "greedy",
+          "quantization": "float32",
+          "beam_size": 1,
+          "length_penalty": 1.2,
+          "patience": 2.0,
+          "identical": 200,
+          "identical_fraction": 1.0
+        },
+        {
+          "setting": "beam_penalty_1",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.0,
+          "patience": 2.0,
+          "identical": 198,
+          "identical_fraction": 0.99
+        },
+        {
+          "setting": "selected",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.2,
+          "patience": 2.0,
+          "identical": 194,
+          "identical_fraction": 0.97
+        },
+        {
+          "setting": "selected_default_patience",
+          "quantization": "float32",
+          "beam_size": 5,
+          "length_penalty": 1.2,
+          "patience": 1.0,
+          "identical": 167,
+          "identical_fraction": 0.835
+        },
+        {
+          "setting": "selected",
+          "quantization": "float16",
+          "beam_size": 5,
+          "length_penalty": 1.2,
+          "patience": 2.0,
+          "identical": 182,
+          "identical_fraction": 0.91
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8",
+          "beam_size": 5,
+          "length_penalty": 1.2,
+          "patience": 2.0,
+          "identical": 148,
+          "identical_fraction": 0.74
+        },
+        {
+          "setting": "selected",
+          "quantization": "int8_float16",
+          "beam_size": 5,
+          "length_penalty": 1.2,
+          "patience": 2.0,
+          "identical": 144,
+          "identical_fraction": 0.72
+        }
+      ],
+      "max_log_probability_difference": 2.7779489755630493e-05,
+      "max_blocked_probability": 0.0006175654707476497,
+      "log_probability_sentences": 32
+    }
+  ]
+}
