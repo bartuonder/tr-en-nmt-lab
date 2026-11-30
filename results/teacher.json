@@ -1,0 +1,10 @@
+{
+  "git_commit": "97d321da476d1335fd776e08bf7793103df651a2",
+  "margin_required": 0.5,
+  "baseline": "unigram_8000-d0.1-s1",
+  "baseline_valid_chrf": 44.4187047997736,
+  "candidate": "unigram_8000-d0.3-s1",
+  "candidate_valid_chrf": 45.04903589016568,
+  "difference": 0.6303310903920831,
+  "teacher": "unigram_8000-d0.3-s1"
+}

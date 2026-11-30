@@ -1,0 +1,12 @@
+{
+  "study": "teacher",
+  "git_commit": "97d321da476d1335fd776e08bf7793103df651a2",
+  "runs": [
+    {
+      "name": "unigram_8000-d0.3-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    }
+  ]
+}
