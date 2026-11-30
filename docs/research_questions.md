@@ -1,6 +1,7 @@
-# Tokenizer study: research questions and analysis plan
+# Research questions and analysis plan
 
-Written before any run of the study produced results. Later changes are listed under
+Each part was written before the runs it concerns produced results: RQ1 to RQ3 before the
+tokenizer study, RQ4 before any distillation or export result. Later changes are listed under
 "Deviations" with their date and reason.
 
 ## Research questions
@@ -10,6 +11,8 @@ Written before any run of the study produced results. Later changes are listed u
 - **RQ2.** How does vocabulary size (8k, 16k, 32k) affect quality, and is the effect consistent
   across both algorithms?
 - **RQ3.** Does source-side fertility predict chrF++ across the six configurations?
+- **RQ4.** How much quality (chrF++) does a distilled or quantized student lose per unit of
+  latency saved, relative to the teacher?
 
 ## Expectations
 
@@ -20,6 +23,12 @@ Guesses, written before any result:
 
 No expectation is stated for RQ3. Fertility falls as the vocabulary grows, so in this design the
 two are closely tied.
+
+For RQ4, written before any distillation or export result:
+
+- int8 quantization loses little quality;
+- the 6+1 and 6+2 students keep most of the quality at a fraction of the latency;
+- the 3+3 student with model size 256 loses the most.
 
 ## Design
 
@@ -93,6 +102,56 @@ computed on lowercased tokenized text, is 34.5 ([BayesFormer](https://arxiv.org/
 ([LRTuner](https://arxiv.org/abs/2105.14526)). The study proceeds if the test sacreBLEU is at least
 32.5, two points below the lowest of these. A tokenized BLEU approximation is reported next to it.
 
+## Teacher check (before distillation)
+
+Written 2026-11-30, before the run it concerns. `unigram_8000` is trained with dropout 0.3,
+seed 1, for 50,000 updates, and compared on the validation set with `unigram_8000-d0.1-s1`,
+both with the extended length penalty grid (see "Deviations"). If the new run is higher by at
+least **0.5 chrF++**, it becomes the teacher; otherwise `unigram_8000-d0.1-s1` stays. The test
+set is translated only for the chosen teacher. The two runs differ in update budget as well as
+dropout, so the comparison chooses a teacher and does not isolate the effect of dropout.
+
+## Distillation (RQ4)
+
+Written 2026-11-30, before any distillation result.
+
+- **Students:** 3+3 layers with model size 256 and feed-forward size 512; 6+2 and 6+1 layers
+  with model size 512 and feed-forward size 1024. Four heads, the teacher's tokenizer, dropout
+  0.1, seed 1, 30,000 updates, otherwise `configs/train.yaml`.
+- **Distilled data:** the teacher's beam-5 translations, with its validation-chosen length
+  penalty, of every cleaned training source.
+- **Control:** each of the three students is also trained on the real training data with the
+  same settings.
+- Students are evaluated like the teacher: length penalty chosen on validation, test translated
+  once. Distilled against real data, and teacher against each distilled student, are compared
+  with the paired bootstrap. There is one seed per student.
+
+## Export and benchmark (RQ4)
+
+Written 2026-11-30, before any export or benchmark result.
+
+- **Variants:** the teacher and the three distilled students, each in PyTorch (fp32, and bf16
+  autocast) and in CTranslate2 (float32, float16, int8, int8_float16).
+- **Reference:** the teacher in CTranslate2 float32, so that engine differences do not count as
+  a latency saving of a student.
+- **Conversion check:** on 200 randomly sampled validation sentences (seed 0), CTranslate2
+  float32 and PyTorch fp32 give identical output for at least 95 % of sentences; otherwise the
+  difference is investigated and explained.
+- **Quality:** test chrF++ (primary) and BLEU, beam 5. Each model uses the length penalty
+  chosen on validation for its PyTorch fp32 version in all its variants.
+- **Latency:** one sentence at a time, beam 5, including tokenization and detokenization, on 200
+  validation sentences, three passes after a warm-up; p50 and p95 over all timings.
+- **RQ4 measure:** for every variant other than the reference, chrF++ lost per 10 ms of p50
+  latency saved. It is undefined where nothing is saved; the loss and the latency ratio are then
+  reported alone. A loss is called detected if the paired bootstrap on the test set gives
+  p < 0.05 divided by the number of comparisons. The bootstrap does not cover the randomness of
+  student training.
+- **Reading the expectations:** "int8 loses little" holds if every int8 and int8_float16 variant
+  is within 0.5 chrF++ of the float32 variant of the same model. "6+1 and 6+2 keep most of the
+  quality" holds for a student if its float32 variant loses less than 1.0 chrF++ against the
+  reference with at most 0.75 times its p50 latency. "3+3 loses the most" holds if it has the
+  largest float32 loss of the three students.
+
 ## Earlier runs
 
 Short runs on the study data (800 and 2,000 updates) were made earlier to measure speed and
@@ -106,3 +165,9 @@ No rule above has been changed.
   list (the order of sizes on validation, the update with the lowest validation loss of each
   run, notes on how far single-seed comparisons and a close teacher choice carry, and the same
   comparisons on BLEU). No test, threshold or selection depends on them.
+- 2026-11-30, **length penalty grid extended.** Nine of the ten study runs chose 2.0, the upper
+  end of the grid. The grid is extended by {2.4, 2.8, 3.2, 3.6, 4.0, 5.0, 6.0} and every run of
+  the study, the dropout runs and the IWSLT14 run is selected again on its validation set with
+  the same rule. The test set of a run is translated again only if its penalty changes. Results
+  on the original grid are kept in each results file. No model is retrained, so the
+  configurations with further seeds stay those chosen on the original grid.
