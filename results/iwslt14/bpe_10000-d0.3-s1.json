@@ -1649,6 +1649,55 @@
         "chrf": 56.15193471369913,
         "brevity_penalty": 0.9573610511099524,
         "length_ratio": 0.9582447855175128
+      },
+      {
+        "length_penalty": 2.4,
+        "bleu": 33.770268544843994,
+        "chrf": 56.13565416529697,
+        "brevity_penalty": 0.9637491982071679,
+        "length_ratio": 0.9643906598452053
+      },
+      {
+        "length_penalty": 2.8,
+        "bleu": 33.7265680796982,
+        "chrf": 56.10925924395661,
+        "brevity_penalty": 0.9706655362746596,
+        "length_ratio": 0.9710874983602257
+      },
+      {
+        "length_penalty": 3.2,
+        "bleu": 33.64896975713031,
+        "chrf": 56.03891485097893,
+        "brevity_penalty": 0.9786819075092704,
+        "length_ratio": 0.9789059425423062
+      },
+      {
+        "length_penalty": 3.6,
+        "bleu": 33.5729098902793,
+        "chrf": 55.93582761848857,
+        "brevity_penalty": 0.9888335648903036,
+        "length_ratio": 0.9888954479863571
+      },
+      {
+        "length_penalty": 4.0,
+        "bleu": 33.31172394897685,
+        "chrf": 55.78376016307168,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.0047159910796275
+      },
+      {
+        "length_penalty": 5.0,
+        "bleu": 30.99388856520059,
+        "chrf": 55.201502093657254,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.0699068608159517
+      },
+      {
+        "length_penalty": 6.0,
+        "bleu": 26.039351214067377,
+        "chrf": 53.57700908156758,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.2560868424504787
       }
     ],
     "length_penalty": 1.8,
@@ -1681,7 +1730,6 @@
       "signature": "nrefs:1|case:mixed|eff:no|tok:none|smooth:exp|version:2.6.0"
     }
   },
-  "evaluation_commit": "1f66bb2caecf4e2a4d541dcbccd4ed70b86127db",
   "test": {
     "source": "data/iwslt14_de_en/test.de",
     "source_sha256": "eb66431d078ad8f49db2a84298fdad81170b30a80d41996dc8c80f541c928fe0",
@@ -1710,5 +1758,127 @@
     },
     "evaluation_commit": "1f66bb2caecf4e2a4d541dcbccd4ed70b86127db"
   },
-  "evaluation_peak_vram_reserved_gib": 1.521484375
+  "evaluation_commit": "fcc1b533c20a7006a4afd180a8135d6e09ca42cb",
+  "original_grid": {
+    "selection": {
+      "metric": "bleu",
+      "grid": [
+        {
+          "length_penalty": 0.6,
+          "bleu": 33.68374502816076,
+          "chrf": 55.95210061472161,
+          "brevity_penalty": 0.92703824056399,
+          "length_ratio": 0.9295749704840613
+        },
+        {
+          "length_penalty": 0.8,
+          "bleu": 33.7214651535511,
+          "chrf": 56.00963521098935,
+          "brevity_penalty": 0.931385214680369,
+          "length_ratio": 0.93363505181687
+        },
+        {
+          "length_penalty": 1.0,
+          "bleu": 33.74772334856692,
+          "chrf": 56.05095638078621,
+          "brevity_penalty": 0.9354982581245391,
+          "length_ratio": 0.9374918011281648
+        },
+        {
+          "length_penalty": 1.2,
+          "bleu": 33.83665153688523,
+          "chrf": 56.114878425154835,
+          "brevity_penalty": 0.9402699404940688,
+          "length_ratio": 0.9419847828938738
+        },
+        {
+          "length_penalty": 1.4,
+          "bleu": 33.88384516875502,
+          "chrf": 56.1704801165261,
+          "brevity_penalty": 0.9449787961080903,
+          "length_ratio": 0.9464384100747737
+        },
+        {
+          "length_penalty": 1.6,
+          "bleu": 33.8825579305337,
+          "chrf": 56.1846957663404,
+          "brevity_penalty": 0.9494187624956406,
+          "length_ratio": 0.9506559097468188
+        },
+        {
+          "length_penalty": 1.8,
+          "bleu": 33.88789174874459,
+          "chrf": 56.19132935900478,
+          "brevity_penalty": 0.9535518644974084,
+          "length_ratio": 0.9545979273252001
+        },
+        {
+          "length_penalty": 2.0,
+          "bleu": 33.82845629787318,
+          "chrf": 56.15193471369913,
+          "brevity_penalty": 0.9573610511099524,
+          "length_ratio": 0.9582447855175128
+        }
+      ],
+      "length_penalty": 1.8,
+      "at_grid_edge": false
+    },
+    "valid": {
+      "source": "data/iwslt14_de_en/valid.de",
+      "source_sha256": "2e2568e2f6ca8a0965001dcc27d87cafc6563a4ef6a870d194eefb7cc55f4908",
+      "reference": "data/iwslt14_de_en/valid.en",
+      "reference_sha256": "42bc8a3cbbb3efb0ead2974f9fa44aeaedbb20fac4cd60f9468a4f5f2e75e25c",
+      "sentences": 7582,
+      "metrics": {
+        "bleu": {
+          "name": "BLEU",
+          "score": 33.88789174874459,
+          "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+        },
+        "chrf": {
+          "name": "chrF2++",
+          "score": 56.19132935900478,
+          "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+        }
+      },
+      "brevity_penalty": 0.9535518644974084,
+      "length_ratio": 0.9545979273252001,
+      "hypotheses": "runs/study/bpe_10000-d0.3-s1/eval/valid.hyp",
+      "hypotheses_sha256": "ec52ca8d6555a8a910cbadc4fd2202becb95fc0cbf3c2595e461ddaad816e152",
+      "tokenized_bleu": {
+        "score": 34.55564938025317,
+        "signature": "nrefs:1|case:mixed|eff:no|tok:none|smooth:exp|version:2.6.0"
+      }
+    },
+    "test": {
+      "source": "data/iwslt14_de_en/test.de",
+      "source_sha256": "eb66431d078ad8f49db2a84298fdad81170b30a80d41996dc8c80f541c928fe0",
+      "reference": "data/iwslt14_de_en/test.en",
+      "reference_sha256": "3351e2055c6475ebf8a2e34e487d02da7942c39188eb0a405dcf72a73b1979f0",
+      "sentences": 6750,
+      "metrics": {
+        "bleu": {
+          "name": "BLEU",
+          "score": 33.555289524076706,
+          "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+        },
+        "chrf": {
+          "name": "chrF2++",
+          "score": 56.045098916689696,
+          "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+        }
+      },
+      "brevity_penalty": 0.979481193637717,
+      "length_ratio": 0.9796888538487358,
+      "hypotheses": "runs/study/bpe_10000-d0.3-s1/eval/test.hyp",
+      "hypotheses_sha256": "081f86b9512ccd9b3ddf904518e47dd836e98e163761e68e09feb69b7e26e72a",
+      "tokenized_bleu": {
+        "score": 34.47267755909782,
+        "signature": "nrefs:1|case:mixed|eff:no|tok:none|smooth:exp|version:2.6.0"
+      },
+      "evaluation_commit": "1f66bb2caecf4e2a4d541dcbccd4ed70b86127db"
+    },
+    "evaluation_commit": "1f66bb2caecf4e2a4d541dcbccd4ed70b86127db"
+  },
+  "evaluation_peak_vram_reserved_gib": 1.5625
 }

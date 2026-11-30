@@ -1,6 +1,6 @@
 {
   "study": "dropout",
-  "git_commit": "ebc1f3dd6a4ac4cb409509faa2fb7d40b93b2597",
+  "git_commit": "fcc1b533c20a7006a4afd180a8135d6e09ca42cb",
   "runs": [
     {
       "name": "bpe_16000-d0.1-s1",

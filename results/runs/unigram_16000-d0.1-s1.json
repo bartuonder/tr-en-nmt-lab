@@ -1279,10 +1279,59 @@
         "chrf": 43.82294713784834,
         "brevity_penalty": 0.9584564641973874,
         "length_ratio": 0.9592959796252502
+      },
+      {
+        "length_penalty": 2.4,
+        "bleu": 18.057089497375227,
+        "chrf": 43.91414596141718,
+        "brevity_penalty": 0.9738778902963832,
+        "length_ratio": 0.9742132072039295
+      },
+      {
+        "length_penalty": 2.8,
+        "bleu": 18.066149533886986,
+        "chrf": 43.93253106762285,
+        "brevity_penalty": 0.9928799936734435,
+        "length_ratio": 0.9929052210296525
+      },
+      {
+        "length_penalty": 3.2,
+        "bleu": 17.82826257743639,
+        "chrf": 43.97530856801103,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.0136892850645807
+      },
+      {
+        "length_penalty": 3.6,
+        "bleu": 17.48398087513971,
+        "chrf": 43.973468319304274,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.030835000909587
+      },
+      {
+        "length_penalty": 4.0,
+        "bleu": 17.149231449794463,
+        "chrf": 43.922401221867936,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.0500272876114245
+      },
+      {
+        "length_penalty": 5.0,
+        "bleu": 15.546991572815267,
+        "chrf": 43.642172894302874,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.163998544660724
+      },
+      {
+        "length_penalty": 6.0,
+        "bleu": 12.916293199298485,
+        "chrf": 42.46659779383569,
+        "brevity_penalty": 1.0,
+        "length_ratio": 1.39348735674004
       }
     ],
-    "length_penalty": 2.0,
-    "at_grid_edge": true
+    "length_penalty": 3.2,
+    "at_grid_edge": false
   },
   "valid": {
     "source": "data/wmt16_tr_en/valid.tr",
@@ -1293,21 +1342,20 @@
     "metrics": {
       "bleu": {
         "name": "BLEU",
-        "score": 18.015740853726214,
+        "score": 17.82826257743639,
         "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
       },
       "chrf": {
         "name": "chrF2++",
-        "score": 43.82294713784834,
+        "score": 43.97530856801103,
         "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
       }
     },
-    "brevity_penalty": 0.9584564641973874,
-    "length_ratio": 0.9592959796252502,
-    "hypotheses": "runs/study/unigram_16000-d0.1-s1/eval/valid.hyp",
-    "hypotheses_sha256": "ec1b69a61b88b508cfd67ea5615c9e39c4e7cb4828c57056cd4f73d0267cf556"
+    "brevity_penalty": 1.0,
+    "length_ratio": 1.0136892850645807,
+    "hypotheses": "runs/study/unigram_16000-d0.1-s1/eval-penalty-3.2/valid.hyp",
+    "hypotheses_sha256": "37d16f20b150045e3be84eca5e3b2e5ab0db82001b8dbbc8a84550aa597167fe"
   },
-  "evaluation_commit": "4b039f518bb97b0e1fdef83d5f71acbc1e85f3b0",
   "test": {
     "source": "data/wmt16_tr_en/test.tr",
     "source_sha256": "9f3fd0b40b3ddcce1d894779ce25a9886092b3c08e47f1572a45000b9c4027c6",
@@ -1317,20 +1365,134 @@
     "metrics": {
       "bleu": {
         "name": "BLEU",
-        "score": 16.717244027083513,
+        "score": 16.313569413681435,
         "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
       },
       "chrf": {
         "name": "chrF2++",
-        "score": 43.36076335745992,
+        "score": 43.425409233127816,
         "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
       }
     },
-    "brevity_penalty": 0.9754341579509417,
-    "length_ratio": 0.9757310162448054,
-    "hypotheses": "runs/study/unigram_16000-d0.1-s1/eval/test.hyp",
-    "hypotheses_sha256": "5dd1e88f15ba2c9008efef9e92fca6d8110292921d0ea7ea857707200bea25ae",
+    "brevity_penalty": 1.0,
+    "length_ratio": 1.0187079712882507,
+    "hypotheses": "runs/study/unigram_16000-d0.1-s1/eval-penalty-3.2/test.hyp",
+    "hypotheses_sha256": "415c1f16603f916a40c89e33c3ee1f0a15f6f4bfae87e4cc887780809f1b9407",
+    "evaluation_commit": "fcc1b533c20a7006a4afd180a8135d6e09ca42cb"
+  },
+  "evaluation_commit": "fcc1b533c20a7006a4afd180a8135d6e09ca42cb",
+  "original_grid": {
+    "selection": {
+      "metric": "chrf",
+      "grid": [
+        {
+          "length_penalty": 0.6,
+          "bleu": 17.447662470770712,
+          "chrf": 42.76738850634261,
+          "brevity_penalty": 0.8657187053524205,
+          "length_ratio": 0.8739767145715845
+        },
+        {
+          "length_penalty": 0.8,
+          "bleu": 17.662298270445678,
+          "chrf": 43.05326819161613,
+          "brevity_penalty": 0.8793997511662617,
+          "length_ratio": 0.8861197016554484
+        },
+        {
+          "length_penalty": 1.0,
+          "bleu": 17.870233832539775,
+          "chrf": 43.297189346957936,
+          "brevity_penalty": 0.8953315884338464,
+          "length_ratio": 0.9004456976532654
+        },
+        {
+          "length_penalty": 1.2,
+          "bleu": 18.05913677286159,
+          "chrf": 43.60059903740521,
+          "brevity_penalty": 0.9106929277930964,
+          "length_ratio": 0.9144533381844643
+        },
+        {
+          "length_penalty": 1.4,
+          "bleu": 18.151418195236285,
+          "chrf": 43.69159184553048,
+          "brevity_penalty": 0.9235442842313182,
+          "length_ratio": 0.926323449154084
+        },
+        {
+          "length_penalty": 1.6,
+          "bleu": 18.065109526069858,
+          "chrf": 43.75365263579325,
+          "brevity_penalty": 0.9367769448668252,
+          "length_ratio": 0.9386938329998181
+        },
+        {
+          "length_penalty": 1.8,
+          "bleu": 17.949948782063156,
+          "chrf": 43.77128042823599,
+          "brevity_penalty": 0.9499431288363319,
+          "length_ratio": 0.9511551755503002
+        },
+        {
+          "length_penalty": 2.0,
+          "bleu": 18.015740853726214,
+          "chrf": 43.82294713784834,
+          "brevity_penalty": 0.9584564641973874,
+          "length_ratio": 0.9592959796252502
+        }
+      ],
+      "length_penalty": 2.0,
+      "at_grid_edge": true
+    },
+    "valid": {
+      "source": "data/wmt16_tr_en/valid.tr",
+      "source_sha256": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+      "reference": "data/wmt16_tr_en/valid.en",
+      "reference_sha256": "73b3f92f63b01a0cf8a576fc673293cea6ff68a85787175c972ca93a68b486cf",
+      "sentences": 1001,
+      "metrics": {
+        "bleu": {
+          "name": "BLEU",
+          "score": 18.015740853726214,
+          "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+        },
+        "chrf": {
+          "name": "chrF2++",
+          "score": 43.82294713784834,
+          "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+        }
+      },
+      "brevity_penalty": 0.9584564641973874,
+      "length_ratio": 0.9592959796252502,
+      "hypotheses": "runs/study/unigram_16000-d0.1-s1/eval/valid.hyp",
+      "hypotheses_sha256": "ec1b69a61b88b508cfd67ea5615c9e39c4e7cb4828c57056cd4f73d0267cf556"
+    },
+    "test": {
+      "source": "data/wmt16_tr_en/test.tr",
+      "source_sha256": "9f3fd0b40b3ddcce1d894779ce25a9886092b3c08e47f1572a45000b9c4027c6",
+      "reference": "data/wmt16_tr_en/test.en",
+      "reference_sha256": "d3d06b4fdd885998f8e9fc657a980cee61ad282b223edde0601f9339bbef41ab",
+      "sentences": 3000,
+      "metrics": {
+        "bleu": {
+          "name": "BLEU",
+          "score": 16.717244027083513,
+          "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
+        },
+        "chrf": {
+          "name": "chrF2++",
+          "score": 43.36076335745992,
+          "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
+        }
+      },
+      "brevity_penalty": 0.9754341579509417,
+      "length_ratio": 0.9757310162448054,
+      "hypotheses": "runs/study/unigram_16000-d0.1-s1/eval/test.hyp",
+      "hypotheses_sha256": "5dd1e88f15ba2c9008efef9e92fca6d8110292921d0ea7ea857707200bea25ae",
+      "evaluation_commit": "4b039f518bb97b0e1fdef83d5f71acbc1e85f3b0"
+    },
     "evaluation_commit": "4b039f518bb97b0e1fdef83d5f71acbc1e85f3b0"
   },
-  "evaluation_peak_vram_reserved_gib": 1.5625
+  "evaluation_peak_vram_reserved_gib": 1.60546875
 }

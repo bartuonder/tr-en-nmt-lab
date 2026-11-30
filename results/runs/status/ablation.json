@@ -1,6 +1,6 @@
 {
   "study": "ablation",
-  "git_commit": "4b039f518bb97b0e1fdef83d5f71acbc1e85f3b0",
+  "git_commit": "fcc1b533c20a7006a4afd180a8135d6e09ca42cb",
   "runs": [
     {
       "name": "bpe_8000-d0.1-s1",
