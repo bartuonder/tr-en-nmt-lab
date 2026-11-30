@@ -1,11 +1,18 @@
 import random
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
+import torch
+import yaml
 
-from nmt.files import write_lines
-from nmt.model import ModelConfig
+from nmt.benchmark_config import BenchmarkConfig, export_path
+from nmt.checkpoint import model_checkpoint, save_checkpoint
+from nmt.export import export_model
+from nmt.files import sha256_file, write_json, write_lines
+from nmt.model import ModelConfig, Transformer
+from nmt.serving_bundle import ServingConfig, build_bundle
 from nmt.tokenizer import Tokenizer, TokenizerConfig, train_tokenizer
 from nmt.toy import ToyConfig, write_toy_task
 from nmt.train import OptimizerConfig, TrainConfig, ValidationConfig
@@ -137,3 +144,50 @@ def toy_config(toy_data: Path) -> Callable[..., TrainConfig]:
         return TrainConfig(**settings | changes)
 
     return build
+
+
+@pytest.fixture(scope="session")
+def serving_config(tmp_path_factory: pytest.TempPathFactory, corpus: list[Path]) -> ServingConfig:
+    """An untrained model, exported and described as the evaluation and export steps leave it."""
+    directory = tmp_path_factory.mktemp("serving")
+    config = TokenizerConfig(vocab_size=90, num_threads=2)
+    tokenizer = Tokenizer(train_tokenizer(config, corpus, directory))
+    torch.manual_seed(0)
+    shape = ModelConfig(
+        vocab_size=tokenizer.vocab_size,
+        d_model=32,
+        ffn_dim=48,
+        heads=4,
+        encoder_layers=2,
+        decoder_layers=1,
+        max_positions=64,
+    )
+    model = Transformer(shape).eval()
+    checkpoint = directory / "best.pt"
+    save_checkpoint(checkpoint, model_checkpoint(model))
+    result = {
+        "name": "tiny",
+        "tokenizer": str(tokenizer.model_path),
+        "checkpoint": {"path": str(checkpoint), "sha256": sha256_file(checkpoint)},
+        "decode": {"beam_size": 3, "length_penalty": 1.5, "max_length": 12},
+        "selection": {"length_penalty": 1.5},
+        "training": {"config": {"model": asdict(shape)}},
+    }
+    write_json(directory / "student.json", result)
+    benchmark = {"export_dir": str(directory / "export"), "patience": 2.0}
+    (directory / "benchmark.yaml").write_text(yaml.safe_dump(benchmark))
+    for quantization in ("float32", "int8_float16"):
+        target = export_path(BenchmarkConfig(**benchmark), result, quantization)
+        export_model(model, tokenizer, target, quantization)
+    return ServingConfig(
+        bundles_dir=str(directory / "bundles"),
+        compute_type="float32",
+        student=str(directory / "student.json"),
+        teacher=str(directory / "student.json"),
+        benchmark=str(directory / "benchmark.yaml"),
+    )
+
+
+@pytest.fixture(scope="session")
+def bundle(serving_config: ServingConfig) -> Path:
+    return build_bundle(serving_config, "student")

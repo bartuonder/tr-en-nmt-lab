@@ -1,0 +1,6 @@
+# Models the servers can load (scripts/make_serving_bundle.py). "student" is served by default.
+bundles_dir: runs/serving
+compute_type: int8_float16
+student: results/students/kd-6x2-d512-unigram_8000-d0.1-s1.json
+teacher: results/runs/unigram_8000-d0.3-s1.json
+benchmark: configs/benchmark.yaml

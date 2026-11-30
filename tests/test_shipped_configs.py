@@ -6,6 +6,7 @@ from nmt.benchmark_config import BenchmarkConfig
 from nmt.config import load_config
 from nmt.distill import DistillConfig
 from nmt.model import ModelConfig
+from nmt.serving_bundle import ServingConfig
 from nmt.study import StudyConfig
 from nmt.tokenizer import TokenizerSweepConfig
 from nmt.toy import ToyConfig
@@ -18,6 +19,7 @@ SCHEMAS = {
     "data.yaml": DataConfig,
     "distill.yaml": DistillConfig,
     "model.yaml": ModelConfig,
+    "serving.yaml": ServingConfig,
     "tokenizer.yaml": TokenizerSweepConfig,
     "toy.yaml": ToyConfig,
 }
