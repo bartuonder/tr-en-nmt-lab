@@ -1,0 +1,26 @@
+# Students for sequence-level distillation and their controls on the real training data
+# (docs/research_questions.md). Run scripts/run_distill.py before this study.
+name: students
+train_config: configs/train.yaml
+tokenizers: [data/tokenizers/unigram_8000.model]
+dropouts: [0.1]
+seeds: [1]
+updates: 30000
+results_dir: results/students
+
+variants:
+  - name: kd-3x3-d256
+    overrides: [model.d_model=256, model.ffn_dim=512, model.encoder_layers=3, model.decoder_layers=3,
+      train_source=data/distill/teacher/train.tr, train_target=data/distill/teacher/train.en]
+  - name: kd-6x2-d512
+    overrides: [model.encoder_layers=6, model.decoder_layers=2,
+      train_source=data/distill/teacher/train.tr, train_target=data/distill/teacher/train.en]
+  - name: kd-6x1-d512
+    overrides: [model.encoder_layers=6, model.decoder_layers=1,
+      train_source=data/distill/teacher/train.tr, train_target=data/distill/teacher/train.en]
+  - name: real-3x3-d256
+    overrides: [model.d_model=256, model.ffn_dim=512, model.encoder_layers=3, model.decoder_layers=3]
+  - name: real-6x2-d512
+    overrides: [model.encoder_layers=6, model.decoder_layers=2]
+  - name: real-6x1-d512
+    overrides: [model.encoder_layers=6, model.decoder_layers=1]
