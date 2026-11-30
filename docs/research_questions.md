@@ -173,3 +173,11 @@ No rule above has been changed.
   configurations with further seeds stay those chosen on the original grid. Outcome: no run
   chose an end of the extended grid. The analysis lists each change, with test BLEU next to
   chrF++ because the two moved apart.
+- 2026-11-30, before any export or benchmark result: **CTranslate2 search setting.** A probe on
+  validation sentences with `unigram_8000-d0.1-s1`, which compared outputs and computed no
+  quality score, showed that the two decoders stop a beam search by different rules. At high
+  length penalties many CTranslate2 outputs then differ from PyTorch although both compute the
+  same probabilities. Of the `patience` values tried, 2 gave the most identical outputs, so
+  every CTranslate2 variant uses it instead of the library default of 1. The share of identical
+  outputs stayed below 95 % at some penalties; the conversion check therefore also reports
+  greedy decoding, which involves no stopping rule.
