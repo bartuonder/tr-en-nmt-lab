@@ -772,11 +772,14 @@ def _teacher_section(result: dict[str, Any]) -> list[str]:
             f"The two means differ by {abs(first - second):.2f}, less than the seed noise: the",
             "rule decides, but the data do not prefer one configuration.",
         ]
+    role = "the teacher"
+    if result["teacher_check"] is not None:
+        role = "the teacher by the rule of the study, before the check below"
     return [
         "## Teacher for distillation",
         "",
         f"Configuration `{teacher['configuration']}` has the higher mean validation chrF++ over",
-        f"seeds ({means}). Its best seed on validation is the teacher: `{teacher['run']}`",
+        f"seeds ({means}). Its best seed on validation is {role}: `{teacher['run']}`",
         f"(validation chrF++ {teacher['valid_chrf']:.2f}; test chrF++ {teacher['test_chrf']:.2f},",
         f"test BLEU {teacher['test_bleu']:.2f}). Test scores played no part in this choice.",
         *closeness,

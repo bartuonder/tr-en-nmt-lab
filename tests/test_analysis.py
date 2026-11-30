@@ -378,6 +378,7 @@ def test_the_report_names_the_teacher_after_the_check(
     text = markdown_analysis(result)
 
     assert result["final_teacher"] == candidate["name"]
+    assert "before the check below" in text
     assert result["length_buckets"][0]["system"] == candidate["name"]
     assert "Teacher check" in text and "unigram_8000-new" in text
 
