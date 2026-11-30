@@ -26,16 +26,24 @@ def analyse(
     """Combine the seed-1 runs, the runs with further seeds and the reference systems."""
     seed_one = [run for run in runs if run["seed"] == 1]
     everything = [*runs, *replicas]
-    top = top_configurations(seed_one, 2)
+    # The configurations that were given further seeds, ranked as they stand now.
+    repeated = {run["tokenizer_name"] for run in replicas}
+    top = top_configurations([run for run in seed_one if run["tokenizer_name"] in repeated], 2)
+    if len(top) < 2:
+        raise ValueError("two configurations with further seeds are needed")
     seeds = [_seed_summary(everything, name) for name in top]
-    if any(entry["seeds"] < 2 for entry in seeds):
-        raise ValueError(f"further seeds of {', '.join(top)} are needed")
     noise = pooled_std([entry["test_chrf_std"] for entry in seeds])
     first, second = (_find(seed_one, name) for name in top)
     teacher = select_teacher(everything, top)
     systems = [_by_name(everything, teacher["run"]), *references]
     return {
         "top_two": top,
+        "top_two_on_validation": top_configurations(seed_one, 2),
+        "length_penalty_grid": [
+            _grid_change(run)
+            for run in sorted(everything, key=lambda r: (*_size_order(r), r["seed"]))
+            if "original_grid" in run
+        ],
         "seeds": seeds,
         "seed_noise": noise,
         "top_two_comparison": {split: compare(first, second, split) for split in ("valid", "test")},
@@ -101,10 +109,14 @@ def select_dropout(runs: Sequence[Run], window: int, min_improvement: float) -> 
         curve = run["curve"]["valid"]
         before = min(r["nll"] for r in curve if r["update"] <= start)
         last = min(r["nll"] for r in curve if r["update"] > start)
+        first = run.get("original_grid")
         candidates.append(
             {
                 "run": run["name"],
                 "dropout": run["dropout"],
+                "length_penalty": run["selection"]["length_penalty"],
+                "original_length_penalty": first and first["selection"]["length_penalty"],
+                "original_valid_chrf": first and _metric(first, "valid", "chrf"),
                 "valid_chrf": _metric(run, "valid", "chrf"),
                 "valid_bleu": _metric(run, "valid", "bleu"),
                 "best_nll_before_window": before,
@@ -282,6 +294,20 @@ def _loss_minimum(run: Run) -> dict[str, Any]:
     }
 
 
+def _grid_change(run: Run) -> dict[str, Any]:
+    first = run["original_grid"]
+    change = {
+        "run": run["name"],
+        "original_penalty": first["selection"]["length_penalty"],
+        "penalty": run["selection"]["length_penalty"],
+        "at_grid_edge": run["selection"]["at_grid_edge"],
+    }
+    for split in ("valid", "test"):
+        change[f"original_{split}_chrf"] = first[split] and _metric(first, split, "chrf")
+        change[f"{split}_chrf"] = run[split] and _metric(run, split, "chrf")
+    return change
+
+
 def _metric(run: Run, split: str, metric: str) -> float:
     return run[split]["metrics"][metric]["score"]
 
@@ -320,11 +346,12 @@ def markdown_analysis(result: dict[str, Any]) -> str:
         _answers_section(result),
         _metrics_section(result),
         _loss_section(result),
+        _grid_section(result),
         _teacher_section(result),
         _reference_section(result),
         _length_section(result),
     ]
-    return "\n\n".join("\n".join(section) for section in sections) + "\n"
+    return "\n\n".join("\n".join(section) for section in sections if section) + "\n"
 
 
 def _table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
@@ -377,11 +404,21 @@ def _seeds_section(result: dict[str, Any]) -> list[str]:
         for split, c in result["top_two_comparison"].items()
     ]
     first, second = result["top_two"]
+    current = result["top_two_on_validation"]
+    note = []
+    if set(current) != set(result["top_two"]):
+        note = [
+            "",
+            f"With the current length penalty choice the two highest at seed 1 are `{current[0]}`",
+            f"and `{current[1]}`; no further seeds were trained to follow that change.",
+        ]
     return [
         "## Replicated configurations",
         "",
-        f"`{first}` and `{second}` have the highest validation chrF++ at seed 1 and were trained",
-        "with further seeds. Values are mean ± sample standard deviation.",
+        f"`{first}` and `{second}` were given further seeds, having had the highest validation",
+        "chrF++ at seed 1 when that choice was made. Values are mean ± sample standard",
+        "deviation.",
+        *note,
         "",
         *_table(
             ["Configuration", "Seeds", "Valid chrF++", "Valid BLEU", "Test chrF++", "Test BLEU"],
@@ -650,6 +687,34 @@ def _loss_section(result: dict[str, Any]) -> list[str]:
         "loss rises again before the end, the comparison of sizes depends on that choice.",
         "",
         *_table(["Tokenizer", "Lowest at update", "Lowest loss", f"Loss at {final}"], rows),
+    ]
+
+
+def _grid_section(result: dict[str, Any]) -> list[str]:
+    changes = result["length_penalty_grid"]
+    if not changes:
+        return []
+
+    def number(value: float | None) -> str:
+        return "-" if value is None else f"{value:.2f}"
+
+    rows = [
+        [
+            row["run"],
+            f"{row['original_penalty']:g} → {row['penalty']:g}"
+            + (" (end of grid)" if row["at_grid_edge"] else ""),
+            f"{number(row['original_valid_chrf'])} → {number(row['valid_chrf'])}",
+            f"{number(row['original_test_chrf'])} → {number(row['test_chrf'])}",
+        ]
+        for row in changes
+    ]
+    return [
+        "## Length penalty grid",
+        "",
+        "The grid was extended upward after most runs chose its end (see the plan). Every",
+        "number above uses the extended grid; the change from the first grid was:",
+        "",
+        *_table(["Run", "Length penalty", "Valid chrF++", "Test chrF++"], rows),
     ]
 
 

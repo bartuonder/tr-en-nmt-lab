@@ -1,4 +1,5 @@
 import csv
+import json
 from pathlib import Path
 
 import pytest
@@ -95,6 +96,30 @@ def test_csv_holds_one_row_per_run(tmp_path: Path, study: list[StudyConfig]) -> 
     assert float(best["valid_chrf"]) == 44 and float(best["test_bleu"]) == 18
     assert float(best["epochs"]) == 2.5 and best["updates"] == "100"
     assert next(r for r in rows if r["seed"] == "2")["restarts"] == "1"
+
+
+def test_the_table_shows_results_on_the_first_grid(tmp_path: Path) -> None:
+    content = result(tmp_path, "bpe", 8000, 40)
+    first = {
+        "selection": {"length_penalty": 2.0},
+        "valid": content["valid"],
+        "test": content["test"],
+    }
+    content["original_grid"] = first
+    content["selection"]["length_penalty"] = 3.2
+    (tmp_path / f"{content['name']}.json").write_text(json.dumps(content))
+    result(tmp_path, "bpe", 16000, 41)
+    runs, missing = collect_runs([config(tmp_path)])
+
+    write_csv(tmp_path / "table.csv", runs)
+    text = markdown_report(runs, missing)
+
+    with (tmp_path / "table.csv").open() as handle:
+        rows = {row["tokenizer_name"]: row for row in csv.DictReader(handle)}
+    assert rows["bpe_8000"]["first_grid_length_penalty"] == "2.0"
+    assert float(rows["bpe_8000"]["first_grid_test_chrf"]) == 39
+    assert rows["bpe_16000"]["first_grid_length_penalty"] == ""
+    assert "First grid" in text and "3.2" in text
 
 
 def test_figures_are_drawn_from_the_results(tmp_path: Path, study: list[StudyConfig]) -> None:

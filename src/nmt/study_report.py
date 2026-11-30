@@ -34,6 +34,7 @@ def collect_runs(studies: Sequence[StudyConfig]) -> tuple[list[dict[str, Any]], 
 
 def table_row(run: dict[str, Any]) -> dict[str, Any]:
     test = run["test"]
+    first = run.get("original_grid")
     restarts = [e for e in run["training"]["restarts"] if e["action"] == "restart"]
     return {
         "name": run["name"],
@@ -55,6 +56,12 @@ def table_row(run: dict[str, Any]) -> dict[str, Any]:
         "train_hours": run["training"]["train_seconds"] / 3600,
         "peak_vram_reserved_gib": run["training"]["peak_vram_reserved_gib"],
         "restarts": len(restarts),
+        # Only for runs selected again on a longer length penalty grid.
+        "first_grid_length_penalty": first and first["selection"]["length_penalty"],
+        "first_grid_valid_chrf": first and first["valid"]["metrics"]["chrf"]["score"],
+        "first_grid_test_chrf": (
+            first["test"]["metrics"]["chrf"]["score"] if first and first["test"] else None
+        ),
     }
 
 
@@ -99,8 +106,8 @@ def markdown_report(runs: Sequence[dict[str, Any]], missing: Sequence[str]) -> s
         "",
         "| Tokenizer | Seed | Dropout | Params (M) | Fertility tr / en | Updates | Epochs "
         "| Length penalty | Valid BLEU | Valid chrF++ | Test BLEU | Test chrF++ | Train (h) "
-        "| Peak VRAM (GiB) | Restarts |",
-        "|---" * 15 + "|",
+        "| Peak VRAM (GiB) | Restarts | First grid: penalty, valid / test chrF++ |",
+        "|---" * 16 + "|",
     ]
     for row in map(table_row, runs):
         cells = [
@@ -119,6 +126,7 @@ def markdown_report(runs: Sequence[dict[str, Any]], missing: Sequence[str]) -> s
             f"{row['train_hours']:.2f}",
             _number(row["peak_vram_reserved_gib"]),
             str(row["restarts"]),
+            _first_grid(row),
         ]
         lines.append(f"| {' | '.join(cells)} |")
     if missing:
@@ -165,6 +173,15 @@ def _order(run: dict[str, Any]) -> tuple:
 
 def _number(value: float | None) -> str:
     return "-" if value is None else f"{value:.2f}"
+
+
+def _first_grid(row: dict[str, Any]) -> str:
+    if row["first_grid_length_penalty"] is None:
+        return "-"
+    return (
+        f"{row['first_grid_length_penalty']:g}, {_number(row['first_grid_valid_chrf'])} / "
+        f"{_number(row['first_grid_test_chrf'])}"
+    )
 
 
 def _best_sentence(runs: Sequence[dict[str, Any]]) -> str:

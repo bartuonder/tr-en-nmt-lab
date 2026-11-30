@@ -73,6 +73,7 @@ def scored(data: Path, name: str, quality: float, seed: int) -> dict:
 
 
 def run(data: Path, kind: str, size: int, seed: int = 1, quality: float | None = None) -> dict:
+    """A results entry as a study writes it, with outputs of the given quality."""
     quality = QUALITY[kind, size] if quality is None else quality
     name = f"{kind}_{size}-d0.3-s{seed}"
     stable = SIZES.index(size) * 10 + (kind == "unigram") * 5 + seed
@@ -85,6 +86,7 @@ def run(data: Path, kind: str, size: int, seed: int = 1, quality: float | None =
         "dropout": 0.3,
         "parameters": 1,
         "fertility_source": {8000: 2.2, 16000: 1.9, 32000: 1.7}[size] - 0.01 * (kind == "unigram"),
+        "selection": {"length_penalty": 1.0, "at_grid_edge": False},
         "curve": {
             "valid": [
                 {"update": 1000, "nll": 3.0},
@@ -246,6 +248,80 @@ def test_the_analysis_is_written_from_its_numbers(
     assert "BLEU shows the same direction" in text or "No difference is supported" in text
     assert "cc-by-4.0" in text
     assert "None" not in text and "nan" not in text.split()
+
+
+def first_grid(entry: dict, penalty: float, shift: float) -> dict:
+    """Mark a run as re-selected, with the result it had on the first grid."""
+
+    def shifted(split: str) -> dict:
+        metrics = entry[split]["metrics"]
+        lower = {k: v | {"score": v["score"] - shift} for k, v in metrics.items()}
+        return entry[split] | {"metrics": lower}
+
+    original = {
+        "selection": {"length_penalty": 2.0, "at_grid_edge": True},
+        "valid": shifted("valid"),
+        "test": shifted("test"),
+    }
+    selection = {"length_penalty": penalty, "at_grid_edge": penalty == 6.0}
+    return entry | {"selection": selection, "original_grid": original}
+
+
+def test_configurations_with_further_seeds_stay_replicated_after_a_new_ranking(
+    runs: list[dict], replicas: list[dict]
+) -> None:
+    # Further seeds exist for bpe_16000 and unigram_16000. Pretend a third configuration now
+    # ranks first on validation.
+    best = runs[0] | {"valid": runs[1]["valid"] | {}}
+    best["valid"] = {
+        **runs[0]["valid"],
+        "metrics": {"chrf": {"score": 99.9}, "bleu": {"score": 99.9}},
+    }
+    reordered = [best, *runs[1:]]
+
+    result = analyse(reordered, replicas, [])
+    text = markdown_analysis(result)
+
+    assert sorted(result["top_two"]) == ["bpe_16000", "unigram_16000"]
+    assert result["top_two_on_validation"][0] == "bpe_8000"
+    assert "no further seeds" in text
+
+
+def test_the_effect_of_the_longer_grid_is_listed(runs: list[dict], replicas: list[dict]) -> None:
+    changed = [first_grid(entry, 3.2, 0.5) for entry in runs]
+    changed[0] = first_grid(runs[0], 6.0, 0.0)
+
+    result = analyse(changed, replicas, [])
+    text = markdown_analysis(result)
+
+    rows = {row["run"]: row for row in result["length_penalty_grid"]}
+    assert len(rows) == 6
+    row = rows[runs[1]["name"]]
+    assert (row["original_penalty"], row["penalty"]) == (2.0, 3.2)
+    assert row["valid_chrf"] - row["original_valid_chrf"] == pytest.approx(0.5)
+    assert row["test_chrf"] - row["original_test_chrf"] == pytest.approx(0.5)
+    assert rows[runs[0]["name"]]["at_grid_edge"] is True
+    assert "## Length penalty grid" in text and "3.2" in text
+
+
+def test_without_a_longer_grid_there_is_no_such_section(
+    runs: list[dict], replicas: list[dict]
+) -> None:
+    result = analyse(runs, replicas, [])
+
+    assert result["length_penalty_grid"] == []
+    assert "Length penalty grid" not in markdown_analysis(result)
+
+
+def test_the_dropout_choice_shows_the_first_grid_values(data: Path) -> None:
+    a = first_grid(dropout_run(data, 0.1, 0.8, [3, 2, 1]), 2.4, 1.0)
+    b = dropout_run(data, 0.3, 0.5, [3, 2, 1])
+
+    first, second = select_dropout([a, b], window=1000, min_improvement=0.01)["candidates"]
+
+    assert first["original_valid_chrf"] == pytest.approx(first["valid_chrf"] - 1.0)
+    assert (first["length_penalty"], first["original_length_penalty"]) == (2.4, 2.0)
+    assert second["original_valid_chrf"] is None
 
 
 def test_sampled_sentences_are_repeatable_and_complete(runs: list[dict]) -> None:
