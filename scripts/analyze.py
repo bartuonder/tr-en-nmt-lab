@@ -17,6 +17,10 @@ def main() -> None:
     parser.add_argument("--study", type=Path, default=Path("configs/studies/ablation.yaml"))
     parser.add_argument("--seeds", type=Path, default=Path("configs/studies/seeds.yaml"))
     parser.add_argument("--references", type=Path, default=Path("results/references"))
+    parser.add_argument(
+        "--teacher", type=Path, default=Path("results/teacher.json"), help="used if present"
+    )
+    parser.add_argument("--teacher-study", type=Path, default=Path("configs/studies/teacher.yaml"))
     parser.add_argument("--out", type=Path, default=Path("results/analysis.json"))
     parser.add_argument("--doc", type=Path, default=Path("docs/analysis.md"))
     parser.add_argument("--top", type=int, help="only print the best configurations on validation")
@@ -57,12 +61,17 @@ def main() -> None:
         json.loads(path.read_text(encoding="utf-8"))
         for path in sorted(args.references.glob("*.json"))
     ]
-    result = analyse(runs, replicas, references)
+    check, candidates = None, []
+    if args.teacher.exists():
+        check = json.loads(args.teacher.read_text(encoding="utf-8"))
+        candidates, _ = collect_runs([load_config(StudyConfig, args.teacher_study)])
+    result = analyse(runs, replicas, references, check, candidates)
     write_json(args.out, {"git_commit": commit, **result})
     with atomic_path(args.doc) as temporary:
         temporary.write_text(markdown_analysis(result), encoding="utf-8")
-    teacher = result["teacher"]
-    print(f"top two: {', '.join(result['top_two'])}; teacher: {teacher['run']} -> {args.doc}")
+    print(
+        f"top two: {', '.join(result['top_two'])}; teacher: {result['final_teacher']} -> {args.doc}"
+    )
 
 
 if __name__ == "__main__":

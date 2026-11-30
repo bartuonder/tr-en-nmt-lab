@@ -18,12 +18,21 @@ ALGORITHMS = ("bpe", "unigram")
 BUCKETS = ((1, 10, "1-10"), (11, 20, "11-20"), (21, 30, "21-30"), (31, 40, "31-40"))
 LONGEST_BUCKET = "41+"
 ALPHA = 0.05
+# Validation chrF++ a candidate needs above the planned teacher to replace it.
+TEACHER_MARGIN = 0.5
 
 
 def analyse(
-    runs: Sequence[Run], replicas: Sequence[Run], references: Sequence[Run]
+    runs: Sequence[Run],
+    replicas: Sequence[Run],
+    references: Sequence[Run],
+    check: dict[str, Any] | None = None,
+    candidates: Sequence[Run] = (),
 ) -> dict[str, Any]:
-    """Combine the seed-1 runs, the runs with further seeds and the reference systems."""
+    """Combine the seed-1 runs, the runs with further seeds and the reference systems.
+
+    ``check`` is a later teacher check and ``candidates`` the runs it considered.
+    """
     seed_one = [run for run in runs if run["seed"] == 1]
     everything = [*runs, *replicas]
     # The configurations that were given further seeds, ranked as they stand now.
@@ -35,7 +44,8 @@ def analyse(
     noise = pooled_std([entry["test_chrf_std"] for entry in seeds])
     first, second = (_find(seed_one, name) for name in top)
     teacher = select_teacher(everything, top)
-    systems = [_by_name(everything, teacher["run"]), *references]
+    final = check["teacher"] if check else teacher["run"]
+    systems = [_by_name([*everything, *candidates], final), *references]
     return {
         "top_two": top,
         "top_two_on_validation": top_configurations(seed_one, 2),
@@ -49,6 +59,8 @@ def analyse(
         "top_two_comparison": {split: compare(first, second, split) for split in ("valid", "test")},
         "research_questions": research_questions(seed_one, noise),
         "teacher": teacher,
+        "teacher_check": check,
+        "final_teacher": final,
         "loss_minima": [_loss_minimum(run) for run in sorted(seed_one, key=_size_order)],
         "references": [
             {key: system[key] for key in ("name", "model_id", "revision", "license")}
@@ -134,6 +146,30 @@ def select_dropout(runs: Sequence[Run], window: int, min_improvement: float) -> 
         "min_improvement": min_improvement,
         "extend_budget": chosen["relative_improvement"] > min_improvement,
         "candidates": candidates,
+    }
+
+
+def teacher_check(baseline: Run, candidate: Run, margin: float = TEACHER_MARGIN) -> dict[str, Any]:
+    """The candidate replaces the baseline if it is at least ``margin`` higher on validation."""
+    grids = [
+        [row["length_penalty"] for row in run["selection"]["grid"]]
+        for run in (baseline, candidate)
+        if "grid" in run["selection"]
+    ]
+    if len(grids) == 2 and grids[0] != grids[1]:
+        raise ValueError("the runs were selected on different length penalty grids")
+    values = [_metric(run, "valid", "chrf") for run in (baseline, candidate)]
+    difference = values[1] - values[0]
+    # The tolerance admits a gain that equals the margin up to rounding.
+    chosen = candidate if difference >= margin - 1e-9 else baseline
+    return {
+        "margin_required": margin,
+        "baseline": baseline["name"],
+        "baseline_valid_chrf": values[0],
+        "candidate": candidate["name"],
+        "candidate_valid_chrf": values[1],
+        "difference": difference,
+        "teacher": chosen["name"],
     }
 
 
@@ -737,6 +773,20 @@ def _teacher_section(result: dict[str, Any]) -> list[str]:
         f"(validation chrF++ {teacher['valid_chrf']:.2f}; test chrF++ {teacher['test_chrf']:.2f},",
         f"test BLEU {teacher['test_bleu']:.2f}). Test scores played no part in this choice.",
         *closeness,
+        *_check_lines(result["teacher_check"]),
+    ]
+
+
+def _check_lines(check: dict[str, Any] | None) -> list[str]:
+    if check is None:
+        return []
+    return [
+        "",
+        "**Teacher check** (planned separately, before the run it concerns):",
+        f"`{check['candidate']}` reached validation chrF++ {check['candidate_valid_chrf']:.2f}",
+        f"against {check['baseline_valid_chrf']:.2f} for `{check['baseline']}`, a difference of",
+        f"{check['difference']:+.2f} where at least {check['margin_required']:g} was required.",
+        f"**The teacher is `{check['teacher']}`.**",
     ]
 
 

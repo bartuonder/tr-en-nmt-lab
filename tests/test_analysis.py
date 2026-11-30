@@ -14,6 +14,7 @@ from nmt.analysis import (
     sample_sentences,
     select_dropout,
     select_teacher,
+    teacher_check,
     top_configurations,
     verdict,
 )
@@ -322,6 +323,61 @@ def test_the_dropout_choice_shows_the_first_grid_values(data: Path) -> None:
     assert first["original_valid_chrf"] == pytest.approx(first["valid_chrf"] - 1.0)
     assert (first["length_penalty"], first["original_length_penalty"]) == (2.4, 2.0)
     assert second["original_valid_chrf"] is None
+
+
+def chrf(entry: dict) -> float:
+    return entry["valid"]["metrics"]["chrf"]["score"]
+
+
+@pytest.mark.parametrize(("gain", "takes_over"), [(0.8, True), (0.5, True), (0.49, False)])
+def test_a_candidate_becomes_teacher_only_with_the_required_margin(
+    runs: list[dict], gain: float, takes_over: bool
+) -> None:
+    baseline = runs[3]
+    candidate = baseline | {
+        "name": "candidate",
+        "valid": scored_with(baseline, chrf(baseline) + gain),
+    }
+
+    decision = teacher_check(baseline, candidate)
+
+    assert decision["teacher"] == ("candidate" if takes_over else baseline["name"])
+    assert decision["margin_required"] == 0.5
+    assert decision["difference"] == pytest.approx(gain)
+
+
+def scored_with(entry: dict, value: float) -> dict:
+    return entry["valid"] | {"metrics": {"chrf": {"score": value}, "bleu": {"score": value}}}
+
+
+def test_runs_selected_on_different_grids_are_not_compared(runs: list[dict]) -> None:
+    longer = runs[3] | {"selection": {"grid": [{"length_penalty": 1.0}, {"length_penalty": 3.0}]}}
+    shorter = runs[3] | {"selection": {"grid": [{"length_penalty": 1.0}]}}
+
+    with pytest.raises(ValueError, match="grid"):
+        teacher_check(shorter, longer)
+
+
+def test_the_report_names_the_teacher_after_the_check(
+    data: Path, runs: list[dict], replicas: list[dict]
+) -> None:
+    candidate = run(data, "unigram", 8000, seed=9, quality=0.99) | {"name": "unigram_8000-new"}
+    check = {
+        "margin_required": 0.5,
+        "baseline": runs[3]["name"],
+        "baseline_valid_chrf": chrf(runs[3]),
+        "candidate": candidate["name"],
+        "candidate_valid_chrf": chrf(candidate),
+        "difference": chrf(candidate) - chrf(runs[3]),
+        "teacher": candidate["name"],
+    }
+
+    result = analyse(runs, replicas, [], check, [candidate])
+    text = markdown_analysis(result)
+
+    assert result["final_teacher"] == candidate["name"]
+    assert result["length_buckets"][0]["system"] == candidate["name"]
+    assert "Teacher check" in text and "unigram_8000-new" in text
 
 
 def test_sampled_sentences_are_repeatable_and_complete(runs: list[dict]) -> None:

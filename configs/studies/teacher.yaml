@@ -1,0 +1,11 @@
+# Teacher check: unigram_8000 with dropout 0.3 and a longer budget, compared on validation with
+# unigram_8000-d0.1-s1 (docs/research_questions.md). The test set is translated only if it wins.
+name: teacher
+train_config: configs/train.yaml
+tokenizers: [data/tokenizers/unigram_8000.model]
+dropouts: [0.3]
+seeds: [1]
+updates: 50000
+
+evaluation:
+  test: false
