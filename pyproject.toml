@@ -23,7 +23,7 @@ dependencies = [
 [dependency-groups]
 cpu = ["torch>=2.14,<2.15"]
 gpu = ["torch>=2.14,<2.15"]
-dev = ["httpx>=0.28.1,<0.29", "pytest>=9.2", "ruff>=0.17"]
+dev = ["httpx>=0.28.1,<0.29", "pre-commit>=4.7,<4.8", "pytest>=9.2", "ruff>=0.17"]
 # Everything the FastAPI service imports, so that its image needs no other dependency.
 serve = [
     "ctranslate2>=4.9.0,<4.9.1",
