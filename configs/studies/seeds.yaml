@@ -1,0 +1,10 @@
+# Further seeds for the two configurations with the highest validation chrF++ at seed 1
+# (scripts/analyze.py --top 2).
+name: seeds
+train_config: configs/train.yaml
+tokenizers:
+  - data/tokenizers/unigram_8000.model
+  - data/tokenizers/bpe_16000.model
+dropouts: [0.1]
+seeds: [2, 3]
+updates: 30000
