@@ -1,24 +1,33 @@
 """Translate with a CTranslate2 export. Importing this module does not need PyTorch."""
 
 import ctypes
-import importlib.util
 from collections.abc import Sequence
+from importlib import metadata
 from pathlib import Path
 
 import ctranslate2
 
 from nmt.tokenizer import BOS_ID, EOS_ID, PAD_ID, Tokenizer
 
+CUBLAS_PACKAGE = "nvidia-cublas-cu12"
+
+
+def cuda_libraries() -> list[Path]:
+    """The cuBLAS files of its Python package in loading order, or none if it is not installed."""
+    # Asked of the package: another package named nvidia can hide its directory from imports.
+    try:
+        files = metadata.files(CUBLAS_PACKAGE) or []
+    except metadata.PackageNotFoundError:
+        return []
+    found = {file.name: Path(file.locate()) for file in files}
+    # The second library depends on the first.
+    return [found[name] for name in ("libcublasLt.so.12", "libcublas.so.12") if name in found]
+
 
 def load_cuda_libraries() -> None:
-    """Load cuBLAS from its Python package, where installed; CTranslate2 then finds it by name."""
-    spec = importlib.util.find_spec("nvidia")
-    for root in (spec.submodule_search_locations or []) if spec else []:
-        # The second library depends on the first.
-        for name in ("libcublasLt.so.12", "libcublas.so.12"):
-            library = Path(root) / "cublas" / "lib" / name
-            if library.exists():
-                ctypes.CDLL(str(library), mode=ctypes.RTLD_GLOBAL)
+    """Load cuBLAS where its package is installed; CTranslate2 then finds it by name."""
+    for library in cuda_libraries():
+        ctypes.CDLL(str(library), mode=ctypes.RTLD_GLOBAL)
 
 
 class CT2Translator:
