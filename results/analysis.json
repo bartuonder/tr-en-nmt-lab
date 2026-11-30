@@ -1,5 +1,5 @@
 {
-  "git_commit": "5382265e51729f90fab3f6787361db7175d34a8a-dirty",
+  "git_commit": "195b943177ad3a943900c5cc3486929381221299",
   "top_two": [
     "unigram_8000",
     "bpe_16000"

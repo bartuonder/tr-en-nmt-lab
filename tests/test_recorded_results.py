@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from nmt.model import ModelConfig, Transformer, count_parameters
 from nmt.wmt16 import PINNED, update_readme
 
@@ -60,3 +62,21 @@ def test_recorded_parameter_counts_match_the_model() -> None:
         config = ModelConfig(**stats["model"] | {"vocab_size": row["vocab_size"]})
         assert row["total"] == count_parameters(Transformer(config))
     assert not stats["git_commit"].endswith("-dirty")
+
+
+def commits_in(value: object) -> list[str]:
+    """Every recorded commit anywhere in a results file."""
+    if isinstance(value, dict):
+        found = [v for k, v in value.items() if k in ("git_commit", "evaluation_commit")]
+        return found + [commit for v in value.values() for commit in commits_in(v)]
+    if isinstance(value, list):
+        return [commit for item in value for commit in commits_in(item)]
+    return []
+
+
+@pytest.mark.parametrize(
+    "path", sorted((ROOT / "results").rglob("*.json")), ids=lambda p: p.relative_to(ROOT).as_posix()
+)
+def test_every_result_was_produced_by_committed_code(path: Path) -> None:
+    for commit in commits_in(json.loads(path.read_text(encoding="utf-8"))):
+        assert len(commit) == 40 and int(commit, 16) >= 0, commit
