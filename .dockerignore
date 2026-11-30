@@ -1,0 +1,7 @@
+# Only what the service images copy; the working tree also holds data and checkpoints.
+*
+!pyproject.toml
+!uv.lock
+!src/
+!serving/
+**/__pycache__
