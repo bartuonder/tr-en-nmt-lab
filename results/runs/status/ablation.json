@@ -1,0 +1,42 @@
+{
+  "study": "ablation",
+  "git_commit": "4b039f518bb97b0e1fdef83d5f71acbc1e85f3b0",
+  "runs": [
+    {
+      "name": "bpe_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 1
+    },
+    {
+      "name": "bpe_16000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "bpe_32000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 1
+    },
+    {
+      "name": "unigram_8000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "unigram_16000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    },
+    {
+      "name": "unigram_32000-d0.1-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    }
+  ]
+}
