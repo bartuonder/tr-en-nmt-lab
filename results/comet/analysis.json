@@ -1,0 +1,222 @@
+{
+  "git_commit": "f57b5875562055876399edba389f64a7eea95685",
+  "post_hoc": true,
+  "systems": [
+    {
+      "system": "unigram_8000-d0.3-s1",
+      "comet": 0.7044182383418083,
+      "chrf": 44.00099490334108,
+      "bleu": 16.894976212926686,
+      "comet_rank": 3,
+      "chrf_rank": 3,
+      "bleu_rank": 3
+    },
+    {
+      "system": "kd-3x3-d256-unigram_8000-d0.1-s1",
+      "comet": 0.6682627166509628,
+      "chrf": 40.911971159614076,
+      "bleu": 14.847794413477818,
+      "comet_rank": 6,
+      "chrf_rank": 6,
+      "bleu_rank": 7
+    },
+    {
+      "system": "kd-6x1-d512-unigram_8000-d0.1-s1",
+      "comet": 0.6642160562425852,
+      "chrf": 40.51325375817657,
+      "bleu": 15.417644202445393,
+      "comet_rank": 7,
+      "chrf_rank": 7,
+      "bleu_rank": 6
+    },
+    {
+      "system": "kd-6x2-d512-unigram_8000-d0.1-s1",
+      "comet": 0.694811150064071,
+      "chrf": 42.87810559140037,
+      "bleu": 16.617980217125083,
+      "comet_rank": 4,
+      "chrf_rank": 5,
+      "bleu_rank": 4
+    },
+    {
+      "system": "real-3x3-d256-unigram_8000-d0.1-s1",
+      "comet": 0.64400005565087,
+      "chrf": 40.25515864114008,
+      "bleu": 13.143659501286992,
+      "comet_rank": 8,
+      "chrf_rank": 8,
+      "bleu_rank": 9
+    },
+    {
+      "system": "real-6x1-d512-unigram_8000-d0.1-s1",
+      "comet": 0.6425007795294125,
+      "chrf": 39.606633924414666,
+      "bleu": 13.717708654141896,
+      "comet_rank": 9,
+      "chrf_rank": 9,
+      "bleu_rank": 8
+    },
+    {
+      "system": "real-6x2-d512-unigram_8000-d0.1-s1",
+      "comet": 0.6945254492561023,
+      "chrf": 43.133079600620256,
+      "bleu": 16.326461755674618,
+      "comet_rank": 5,
+      "chrf_rank": 4,
+      "bleu_rank": 5
+    },
+    {
+      "system": "nllb-200-distilled-600M",
+      "comet": 0.8427721951603889,
+      "chrf": 53.484339620659426,
+      "bleu": 28.4544714242027,
+      "comet_rank": 1,
+      "chrf_rank": 1,
+      "bleu_rank": 1
+    },
+    {
+      "system": "opus-mt-tr-en",
+      "comet": 0.8306977708339691,
+      "chrf": 50.85237683174324,
+      "bleu": 25.025427098137655,
+      "comet_rank": 2,
+      "chrf_rank": 2,
+      "bleu_rank": 2
+    }
+  ],
+  "agreement": [
+    {
+      "first": "comet",
+      "second": "chrf",
+      "systems": 9,
+      "spearman": 0.9833333333333333,
+      "pairs": 36,
+      "ordered_differently": [
+        [
+          "kd-6x2-d512-unigram_8000-d0.1-s1",
+          "real-6x2-d512-unigram_8000-d0.1-s1"
+        ]
+      ]
+    },
+    {
+      "first": "comet",
+      "second": "bleu",
+      "systems": 9,
+      "spearman": 0.9666666666666667,
+      "pairs": 36,
+      "ordered_differently": [
+        [
+          "kd-3x3-d256-unigram_8000-d0.1-s1",
+          "kd-6x1-d512-unigram_8000-d0.1-s1"
+        ],
+        [
+          "real-3x3-d256-unigram_8000-d0.1-s1",
+          "real-6x1-d512-unigram_8000-d0.1-s1"
+        ]
+      ]
+    },
+    {
+      "first": "chrf",
+      "second": "bleu",
+      "systems": 9,
+      "spearman": 0.9500000000000001,
+      "pairs": 36,
+      "ordered_differently": [
+        [
+          "kd-3x3-d256-unigram_8000-d0.1-s1",
+          "kd-6x1-d512-unigram_8000-d0.1-s1"
+        ],
+        [
+          "kd-6x2-d512-unigram_8000-d0.1-s1",
+          "real-6x2-d512-unigram_8000-d0.1-s1"
+        ],
+        [
+          "real-3x3-d256-unigram_8000-d0.1-s1",
+          "real-6x1-d512-unigram_8000-d0.1-s1"
+        ]
+      ]
+    }
+  ],
+  "agreement_own_models": [
+    {
+      "first": "comet",
+      "second": "chrf",
+      "systems": 7,
+      "spearman": 0.9642857142857145,
+      "pairs": 21,
+      "ordered_differently": [
+        [
+          "kd-6x2-d512-unigram_8000-d0.1-s1",
+          "real-6x2-d512-unigram_8000-d0.1-s1"
+        ]
+      ]
+    },
+    {
+      "first": "comet",
+      "second": "bleu",
+      "systems": 7,
+      "spearman": 0.9285714285714288,
+      "pairs": 21,
+      "ordered_differently": [
+        [
+          "kd-3x3-d256-unigram_8000-d0.1-s1",
+          "kd-6x1-d512-unigram_8000-d0.1-s1"
+        ],
+        [
+          "real-3x3-d256-unigram_8000-d0.1-s1",
+          "real-6x1-d512-unigram_8000-d0.1-s1"
+        ]
+      ]
+    },
+    {
+      "first": "chrf",
+      "second": "bleu",
+      "systems": 7,
+      "spearman": 0.8928571428571429,
+      "pairs": 21,
+      "ordered_differently": [
+        [
+          "kd-3x3-d256-unigram_8000-d0.1-s1",
+          "kd-6x1-d512-unigram_8000-d0.1-s1"
+        ],
+        [
+          "kd-6x2-d512-unigram_8000-d0.1-s1",
+          "real-6x2-d512-unigram_8000-d0.1-s1"
+        ],
+        [
+          "real-3x3-d256-unigram_8000-d0.1-s1",
+          "real-6x1-d512-unigram_8000-d0.1-s1"
+        ]
+      ]
+    }
+  ],
+  "distilled_against_real": [
+    {
+      "student": "3x3-d256",
+      "comet_delta": 0.02426266399999999,
+      "comet_p": 0.000999000999000999,
+      "chrf_delta": 0.6568125184739984,
+      "chrf_p": 0.000999000999000999,
+      "bleu_delta": 1.7041349121908258,
+      "bleu_p": 0.000999000999000999
+    },
+    {
+      "student": "6x2-d512",
+      "comet_delta": 0.00028569633333330735,
+      "comet_p": 0.3516483516483517,
+      "chrf_delta": -0.254974009219886,
+      "chrf_p": 0.03796203796203796,
+      "bleu_delta": 0.29151846145046534,
+      "bleu_p": 0.06293706293706294
+    },
+    {
+      "student": "6x1-d512",
+      "comet_delta": 0.021715269999999953,
+      "comet_p": 0.000999000999000999,
+      "chrf_delta": 0.9066198337619014,
+      "chrf_p": 0.000999000999000999,
+      "bleu_delta": 1.6999355483034968,
+      "bleu_p": 0.000999000999000999
+    }
+  ]
+}

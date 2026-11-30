@@ -1,0 +1,100 @@
+{
+  "git_commit": "f57b5875562055876399edba389f64a7eea95685",
+  "model": {
+    "repository": "Unbabel/wmt22-comet-da",
+    "revision": "2760a223ac957f30acfb18c8aa649b01cf1d75f2",
+    "files": {
+      "checkpoints/model.ckpt": "e213091cde220f97b89f8bdfa750c458cfea741ad62affb455b59900210ff2af",
+      "hparams.yaml": "265ef22345ea5b9ffa020a7fe5be613a95ff931c44bf8d09a26d96c6c6048f60"
+    }
+  },
+  "encoder": {
+    "repository": "FacebookAI/xlm-roberta-large",
+    "revision": "c23d21b0620b635a76227c604d44e43a9f0ee389",
+    "files": {
+      "config.json": "ec7c3a99c58a38ebb702a2297f1c4586944e841b5eb29d201ff87e0f9c9abe0e",
+      "sentencepiece.bpe.model": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+      "tokenizer.json": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c",
+      "tokenizer_config.json": "994f46754c5bf4014f1aa92d34b1374319c3a6b3f702105cd5b742beaecd18ce"
+    }
+  },
+  "packages": {
+    "unbabel-comet": "2.2.7",
+    "torch": "2.14.1+cu126",
+    "transformers": "4.57.6",
+    "pytorch-lightning": "2.6.6"
+  },
+  "device": "NVIDIA GeForce RTX 4070 SUPER",
+  "batch_size": 16,
+  "source": "data/wmt16_tr_en/test.tr",
+  "source_sha256": "9f3fd0b40b3ddcce1d894779ce25a9886092b3c08e47f1572a45000b9c4027c6",
+  "reference": "data/wmt16_tr_en/test.en",
+  "reference_sha256": "d3d06b4fdd885998f8e9fc657a980cee61ad282b223edde0601f9339bbef41ab",
+  "segments": "results/comet/segments.csv",
+  "segments_sha256": "cd78a1baf7526abbc597084c4fee617b3d04cf350f7319360ae7b7c1253eec44",
+  "systems": [
+    {
+      "system": "unigram_8000-d0.3-s1",
+      "hypotheses": "runs/study/unigram_8000-d0.3-s1/eval/test.hyp",
+      "hypotheses_sha256": "f3632ffb1e85463ac571fbcdb6f97e530d660bafb7c407b1c1c8324e0f27ccbb",
+      "sentences": 3000,
+      "score": 0.7044182383418083
+    },
+    {
+      "system": "kd-3x3-d256-unigram_8000-d0.1-s1",
+      "hypotheses": "runs/study/kd-3x3-d256-unigram_8000-d0.1-s1/eval/test.hyp",
+      "hypotheses_sha256": "abfebd633e976f1802f77639355ca0e67ab54844a782f1109ea4417d897c22bd",
+      "sentences": 3000,
+      "score": 0.6682627166509628
+    },
+    {
+      "system": "kd-6x1-d512-unigram_8000-d0.1-s1",
+      "hypotheses": "runs/study/kd-6x1-d512-unigram_8000-d0.1-s1/eval/test.hyp",
+      "hypotheses_sha256": "753a843421a532789dd229debcca9477d0094976554eed9455e2ebf99536aa84",
+      "sentences": 3000,
+      "score": 0.6642160562425852
+    },
+    {
+      "system": "kd-6x2-d512-unigram_8000-d0.1-s1",
+      "hypotheses": "runs/study/kd-6x2-d512-unigram_8000-d0.1-s1/eval/test.hyp",
+      "hypotheses_sha256": "bcd8b89824c4deb13493baf28ffa1462d0ecd4b93e4c6cbbccfcc85f643c2235",
+      "sentences": 3000,
+      "score": 0.694811150064071
+    },
+    {
+      "system": "real-3x3-d256-unigram_8000-d0.1-s1",
+      "hypotheses": "runs/study/real-3x3-d256-unigram_8000-d0.1-s1/eval/test.hyp",
+      "hypotheses_sha256": "5be7c4409eee97a96a797e421b909ce986b9cafb16a2bfa0fce92a8a4de13846",
+      "sentences": 3000,
+      "score": 0.64400005565087
+    },
+    {
+      "system": "real-6x1-d512-unigram_8000-d0.1-s1",
+      "hypotheses": "runs/study/real-6x1-d512-unigram_8000-d0.1-s1/eval/test.hyp",
+      "hypotheses_sha256": "75509a69b8301c1b525557469c6f5abb9777a5bf38e5d8023147207b49cd58f5",
+      "sentences": 3000,
+      "score": 0.6425007795294125
+    },
+    {
+      "system": "real-6x2-d512-unigram_8000-d0.1-s1",
+      "hypotheses": "runs/study/real-6x2-d512-unigram_8000-d0.1-s1/eval/test.hyp",
+      "hypotheses_sha256": "aadf46eca36c04bd9ca38ab4d87cc18eff8f3e0410a92e315223855c37096cf4",
+      "sentences": 3000,
+      "score": 0.6945254492561023
+    },
+    {
+      "system": "nllb-200-distilled-600M",
+      "hypotheses": "runs/references/nllb-200-distilled-600M/eval/test.hyp",
+      "hypotheses_sha256": "32afc36557f3113dae52c32f06c546712cb014c420e6e76839c2113d576e92bc",
+      "sentences": 3000,
+      "score": 0.8427721951603889
+    },
+    {
+      "system": "opus-mt-tr-en",
+      "hypotheses": "runs/references/opus-mt-tr-en/eval/test.hyp",
+      "hypotheses_sha256": "a2453e48be3d9f23fc221b6834ea850deaed2c8b159643ab9b95fa81d246b621",
+      "sentences": 3000,
+      "score": 0.8306977708339691
+    }
+  ]
+}
