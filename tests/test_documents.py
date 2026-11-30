@@ -1,0 +1,126 @@
+"""The committed documents match the results, and their plain statements are true."""
+
+from pathlib import Path
+
+import pytest
+
+from nmt.documents import (
+    DOCUMENTS,
+    FACTS,
+    check_documents,
+    comparison,
+    models_below_target,
+    read,
+)
+
+ROOT = Path(__file__).parents[1]
+
+
+@pytest.fixture(autouse=True)
+def at_the_root(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(ROOT)
+
+
+def test_every_document_matches_its_template_and_the_results() -> None:
+    assert check_documents() == []
+
+
+def test_a_changed_document_is_reported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    changed = tmp_path / "README.md"
+    changed.write_text((ROOT / "README.md").read_text().replace("chrF++", "chrF", 1))
+    monkeypatch.setitem(DOCUMENTS, "README.md", str(changed))
+
+    assert any("differs" in problem for problem in check_documents())
+
+
+def test_the_32k_advantage_of_unigram_is_reversed_in_bleu() -> None:
+    found = comparison("rq1", vocab_size=32000)
+
+    assert found["supported"] and found["chrf_delta"] > 0
+    assert found["bleu_delta"] < 0 and found["bleu_p"] < 0.001
+    others = [comparison("rq1", vocab_size=size) for size in (8000, 16000)]
+    assert not any(entry["supported"] for entry in others)
+
+
+def test_two_of_the_three_expectations_did_not_hold() -> None:
+    expectations = read("rq4")["expectations"]
+
+    assert expectations["int8_loses_little"]["holds"] is True
+    students = expectations["shallow_decoders_keep_quality"]["students"]
+    assert [entry["holds"] for entry in students] == [False, False]
+    # They met the latency condition, so quality is what failed.
+    limit = expectations["shallow_decoders_keep_quality"]["latency_ratio"]
+    assert all(entry["latency_ratio"] <= limit for entry in students)
+    assert expectations["smallest_loses_most"]["holds"] is False
+    assert expectations["smallest_loses_most"]["largest_loss"].startswith("student 6+1")
+
+
+def test_the_teacher_differs_from_the_planned_one_in_dropout_and_updates() -> None:
+    check = read("teacher_check")
+    baseline = read(f"results/runs/{check['baseline']}.json")
+    teacher = read("teacher")
+
+    assert check["teacher"] == teacher["name"]
+    assert teacher["updates"] != baseline["updates"]
+    dropouts = [run["training"]["config"]["model"]["dropout"] for run in (teacher, baseline)]
+    assert dropouts[0] != dropouts[1]
+
+
+def test_beam_output_missed_the_target_for_three_models_while_greedy_matched() -> None:
+    models = read("equivalence")["models"]
+
+    assert models_below_target() == 3 and len(models) == 4
+    assert FACTS["greedy_min"]() == FACTS["equivalence_sentences"]()
+
+
+def test_distillation_helped_two_students_only() -> None:
+    effects = {e["student"]: e for e in read("students")["distilled_against_real"]}
+
+    for student in ("3x3-d256", "6x1-d512"):
+        assert effects[student]["chrf_delta"] > 0 and effects[student]["chrf_p"] < 0.001
+        assert effects[student]["bleu_delta"] > 0 and effects[student]["bleu_p"] < 0.001
+    deeper = effects["6x2-d512"]
+    assert deeper["chrf_delta"] < 0 < deeper["bleu_delta"] and deeper["chrf_p"] > 0.01
+
+
+def test_no_larger_vocabulary_beat_the_smallest_on_the_test_set() -> None:
+    rows = read("analysis")["research_questions"]["rq3"]["points"]
+    score = {row["tokenizer"]: row["test_chrf"] for row in rows}
+
+    for kind in ("bpe", "unigram"):
+        for size in (16000, 32000):
+            assert score[f"{kind}_{size}"] <= score[f"{kind}_8000"] + 0.0005
+
+
+def test_the_latency_statements_hold_beyond_the_spread() -> None:
+    rows = {(r["model"], r["engine"]): r for r in read("rq4")["rows"]}
+
+    def faster(a: tuple, b: tuple) -> bool:
+        gap = rows[b]["p50_ms"] - rows[a]["p50_ms"]
+        return gap > max(rows[a]["p50_range_ms"], rows[b]["p50_range_ms"])
+
+    models = {model for model, _ in rows}
+    for model in models:
+        assert faster((model, "ct2-float32"), (model, "pytorch-fp32"))
+        for engine in ("ct2-float16", "ct2-int8", "ct2-int8_float16"):
+            assert not faster((model, engine), (model, "ct2-float32"))
+    ordered = sorted((rows[model, "ct2-float32"] for model in models), key=lambda r: r["p50_ms"])
+    layers = [row["decoder_layers"] for row in ordered]
+    assert layers == sorted(layers)
+
+
+def test_batching_served_about_ten_times_the_requests_and_none_failed() -> None:
+    for mode in ("rps_student_micro_64", "rps_student_triton_64"):
+        assert 9 < FACTS[mode]() / FACTS["rps_student_none_64"]() < 12
+    assert FACTS["load_failures"]() == 0
+
+
+def test_concurrent_answers_varied_only_with_quantized_weights() -> None:
+    identity = read("identity")
+
+    assert identity["required_passed"] is True
+    assert FACTS["concurrent_min"]() < identity["sentences"]
+    for check in identity["checks"]:
+        if check["compute_type"] == "float32":
+            matches = {entry["concurrent"]["identical"] for entry in check["modes"]}
+            assert matches == {identity["sentences"]}
