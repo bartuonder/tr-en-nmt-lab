@@ -181,3 +181,6 @@ No rule above has been changed.
   every CTranslate2 variant uses it instead of the library default of 1. The share of identical
   outputs stayed below 95 % at some penalties; the conversion check therefore also reports
   greedy decoding, which involves no stopping rule.
+- 2026-11-30, after the benchmark: the report also shows how far repeated timings of one variant
+  lie apart and the graphics clock, because both varied widely, and notes that models decode
+  with different length penalties. Descriptive only; no rule or threshold changed.

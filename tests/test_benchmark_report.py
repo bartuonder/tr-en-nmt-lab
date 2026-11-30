@@ -60,7 +60,7 @@ def variants(tmp_path_factory: pytest.TempPathFactory) -> list[dict]:
         write_lines(path, outputs)
         for engine in ENGINES:
             p50 = latency * {"pytorch-fp32": 4.0, "ct2-float32": 1.0, "ct2-int8": 1.1}[engine]
-            gpu = {"peak_vram_gib": 0.5}
+            gpu = {"peak_vram_gib": 0.5, "sm_clock_mhz_median": 2000}
             results.append(
                 {
                     "model": name,
@@ -70,13 +70,14 @@ def variants(tmp_path_factory: pytest.TempPathFactory) -> list[dict]:
                     "size_bytes": 4_000_000 if engine != "ct2-int8" else 1_000_000,
                     "decode": {"length_penalty": 1.5, "beam_size": 5},
                     "latency": {"p50_ms": p50, "p95_ms": 2 * p50, "gpu": gpu, "passes": 3}
-                    | {"sentences": 200},
+                    | {"sentences": 200, "p50_ms_per_pass": [0.9 * p50, p50, 1.2 * p50]},
                     "throughput": [
                         {
                             "batch_size": 8,
                             "sentences": 100,
                             "sentences_per_second": 1000 / p50,
                             "output_tokens_per_second": 9000 / p50,
+                            "seconds": [1.0, 1.1, 1.5],
                             "gpu": None,
                         }
                     ],
@@ -119,6 +120,14 @@ def test_losses_are_measured_against_the_teacher_in_ctranslate2(rows: list[dict]
     assert small["latency_ratio"] == pytest.approx(25 / 40)
     assert small["chrf_loss_per_10ms_saved"] == pytest.approx(small["chrf_loss"] / 1.5)
     assert small["loss_detected"] is True
+
+
+def test_the_spread_of_repeated_timings_is_reported(rows: list[dict]) -> None:
+    first = rows[0]
+
+    assert first["p50_pass_spread"] == pytest.approx(0.3)
+    assert first["throughput_repeat_spread"] == pytest.approx(0.5 / 1.1)
+    assert first["sm_clock_mhz_median"] == 2000
 
 
 def test_the_measure_is_undefined_where_nothing_is_saved(rows: list[dict]) -> None:
@@ -193,6 +202,14 @@ def test_all_files_are_written_from_the_results(
     with (tmp_path / "benchmark.csv").open() as handle:
         assert len(list(csv.DictReader(handle))) == 9
     assert figure.read_bytes().startswith(b"\x89PNG")
-    for expected in ("## RQ4", "## Conversion check", "150/200", "no fallback", "holds"):
+    for expected in (
+        "## RQ4",
+        "## Conversion check",
+        "150/200",
+        "no fallback",
+        "holds",
+        "differs by 30% of its value",
+        "2000 to 2000 MHz",
+    ):
         assert expected in text
     assert "None" not in text

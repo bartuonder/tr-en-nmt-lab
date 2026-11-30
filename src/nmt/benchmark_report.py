@@ -3,6 +3,7 @@
 import csv
 from collections.abc import Sequence
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from matplotlib.figure import Figure
@@ -69,6 +70,7 @@ def table(variants: Sequence[Variant], teacher: str) -> list[dict[str, Any]]:
             row[f"output_tokens_per_s_b{size}"] = entry["output_tokens_per_second"]
             row[f"vram_gib_b{size}"] = _vram(entry)
         row["torch_peak_reserved_gib"] = variant["torch_peak_reserved_gib"]
+        row |= _stability(variant)
         row |= _against(reference, variant, comparisons)
         rows.append(row)
     return rows
@@ -250,6 +252,7 @@ def markdown_benchmark(
         _header(variants),
         _quality_section(rows, figure),
         _speed_section(rows),
+        _stability_section(rows),
         _rq4_section(rows, read),
         _equivalence_section(equivalence, rows),
     ]
@@ -262,6 +265,22 @@ def _find(variants: Sequence[Variant], model: str, engine: str) -> Variant:
 
 def _vram(entry: dict[str, Any]) -> float | None:
     return entry["gpu"] and entry["gpu"]["peak_vram_gib"]
+
+
+def _stability(variant: Variant) -> dict[str, Any]:
+    """How far repeated timings of one variant lie apart, relative to the reported value."""
+    latency = variant["latency"]
+    passes = latency["p50_ms_per_pass"]
+    gpu = latency["gpu"]
+    return {
+        "p50_ms_per_pass": " ".join(f"{value:.1f}" for value in passes),
+        "p50_pass_spread": (max(passes) - min(passes)) / latency["p50_ms"],
+        "throughput_repeat_spread": max(
+            (max(entry["seconds"]) - min(entry["seconds"])) / median(entry["seconds"])
+            for entry in variant["throughput"]
+        ),
+        "sm_clock_mhz_median": gpu and gpu["sm_clock_mhz_median"],
+    }
 
 
 def _against(reference: Variant, variant: Variant, comparisons: int) -> dict[str, Any]:
@@ -419,6 +438,51 @@ def _speed_section(rows: Sequence[dict[str, Any]]) -> list[str]:
     ]
 
 
+def _stability_section(rows: Sequence[dict[str, Any]]) -> list[str]:
+    passes = [row["p50_pass_spread"] for row in rows]
+    repeats = [row["throughput_repeat_spread"] for row in rows]
+    clocks = [row["sm_clock_mhz_median"] for row in rows if row["sm_clock_mhz_median"]]
+    lines = [
+        "## How stable the timings are",
+        "",
+        "The GPU clock was not fixed and the machine also drives a desktop. Between the passes",
+        f"of one variant, p50 differs by {median(passes):.0%} of its value in the median variant",
+        f"and by up to {max(passes):.0%}. Between repeats of a throughput measurement the largest",
+        f"difference per variant is {median(repeats):.0%} in the median and up to "
+        f"{max(repeats):.0%}.",
+    ]
+    if clocks:
+        lines.append(
+            f"The median graphics clock during the latency phase ranges from {min(clocks):.0f} "
+            f"to {max(clocks):.0f} MHz."
+        )
+    lines += [
+        "**Latency and throughput differences of this order or smaller are not resolved**, which",
+        "includes most differences between the precisions of one model.",
+        "",
+    ]
+    body = [
+        [
+            row["label"],
+            row["engine"],
+            row["p50_ms_per_pass"],
+            f"{row['p50_pass_spread']:.0%}",
+            f"{row['throughput_repeat_spread']:.0%}",
+            _number(row["sm_clock_mhz_median"], 0),
+        ]
+        for row in rows
+    ]
+    header = [
+        "Model",
+        "Engine",
+        "p50 per pass (ms)",
+        "p50 spread",
+        "Largest throughput spread",
+        "Median clock (MHz)",
+    ]
+    return lines + _table(header, body)
+
+
 def _rq4_section(rows: Sequence[dict[str, Any]], read: dict[str, Any]) -> list[str]:
     threshold = ALPHA / (len(rows) - 1)
     body = [
@@ -455,6 +519,11 @@ def _rq4_section(rows: Sequence[dict[str, Any]], read: dict[str, Any]) -> list[s
         f"as detected if the paired bootstrap gives p < {ALPHA} / {len(rows) - 1} = "
         f"{threshold:.4f}. The bootstrap does not",
         "cover the randomness of student training (one seed each).",
+        "",
+        "Each model decodes with its own length penalty. The PyTorch decoder searches longer at",
+        "a higher penalty, so latency differences between models are not due to size alone; how",
+        "much the penalty contributes, in either engine, was not measured. The latency columns",
+        "also carry the timing noise described above.",
         "",
         *_table(header, body),
         "",
