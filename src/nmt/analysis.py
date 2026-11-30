@@ -318,6 +318,7 @@ def markdown_analysis(result: dict[str, Any]) -> str:
         _rq2_section(result),
         _rq3_section(result),
         _answers_section(result),
+        _metrics_section(result),
         _loss_section(result),
         _teacher_section(result),
         _reference_section(result),
@@ -578,6 +579,56 @@ def _expectation_two(rq2: dict[str, Any]) -> str:
         for row in steps
     ]
     return "; ".join(parts) + "."
+
+
+def _metrics_section(result: dict[str, Any]) -> list[str]:
+    questions = result["research_questions"]
+    comparisons = [
+        (f"Unigram - BPE at {_size(row['vocab_size'])}", row) for row in questions["rq1"]
+    ] + [
+        (f"{row['model_type']} {_size(row['smaller'])} → {_size(row['larger'])}", row)
+        for row in questions["rq2"]["comparisons"]
+    ]
+    table = [
+        [
+            label,
+            f"{row['chrf_delta']:+.2f}",
+            _p(row["chrf_p"]),
+            f"{row['bleu_delta']:+.2f}",
+            _p(row["bleu_p"]),
+        ]
+        for label, row in comparisons
+    ]
+    supported = [(label, row) for label, row in comparisons if row["supported"]]
+    agreeing = [
+        label
+        for label, row in supported
+        if row["bleu_p"] < row["threshold"] and row["bleu_delta"] * row["chrf_delta"] > 0
+    ]
+    others = [label for label, _ in supported if label not in agreeing]
+    summary = "No difference is supported on chrF++."
+    if supported:
+        summary = (
+            f"Of the {len(supported)} differences supported on chrF++, BLEU shows the same "
+            f"direction below the same threshold for {len(agreeing)}"
+            f"{': ' + ', '.join(agreeing) if agreeing else ''}."
+        )
+        if others:
+            summary += f" It does not for: {', '.join(others)}."
+    return [
+        "## chrF++ and BLEU",
+        "",
+        "The verdicts above use chrF++, as planned. The same test-set comparisons on BLEU, for",
+        "comparison only:",
+        "",
+        *_table(["Comparison", "Δ chrF++", "p", "Δ BLEU", "p"], table),
+        "",
+        summary,
+        "",
+        "chrF++ matches characters and short word n-grams and weights recall above precision;",
+        "BLEU matches whole words and counts precision. A difference seen by one metric only",
+        "is weaker evidence about translation quality than one seen by both.",
+    ]
 
 
 def _loss_section(result: dict[str, Any]) -> list[str]:

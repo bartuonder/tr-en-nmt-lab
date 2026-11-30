@@ -242,6 +242,8 @@ def test_the_analysis_is_written_from_its_numbers(
     assert sorted(ranking["bpe"]) == list(SIZES)
     assert "Validation loss" in text and "On validation" in text
     assert "on test and" in text and "on validation." in text
+    assert "## chrF++ and BLEU" in text
+    assert "BLEU shows the same direction" in text or "No difference is supported" in text
     assert "cc-by-4.0" in text
     assert "None" not in text and "nan" not in text.split()
 

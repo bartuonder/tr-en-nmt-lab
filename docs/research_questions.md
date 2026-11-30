@@ -104,5 +104,5 @@ No rule above has been changed.
 
 - 2026-11-30, after the results: descriptive additions to `analysis.md` that the plan did not
   list (the order of sizes on validation, the update with the lowest validation loss of each
-  run, and notes on how far single-seed comparisons and a close teacher choice carry). No test,
-  threshold or selection depends on them.
+  run, notes on how far single-seed comparisons and a close teacher choice carry, and the same
+  comparisons on BLEU). No test, threshold or selection depends on them.
