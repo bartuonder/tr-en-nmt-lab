@@ -1,0 +1,92 @@
+{
+  "git_commit": "e9561148e476e7d5525a9213edf4d197e4e9bf47",
+  "model": "teacher",
+  "served_model": "unigram_8000-d0.3-s1",
+  "compute_type": "int8_float16",
+  "mode": "triton",
+  "repeat": 2,
+  "image_id": "sha256:81c3989b9691cde94e3720b8292a698b8e3ce9e9413b318eb913db490a712a1f",
+  "device": {
+    "name": "NVIDIA GeForce RTX 4070 SUPER",
+    "driver": "621.40",
+    "memory_total_gib": 11.994140625
+  },
+  "warmup_seconds": 10,
+  "measured_seconds": 60,
+  "sentences": "data/wmt16_tr_en/valid.tr",
+  "sentences_sha256": "aaeaf685b3e512b5cfadf44d17581fe7e9b5d234e585c5c17113cd4c59a3f618",
+  "rows": [
+    {
+      "concurrency": 1,
+      "requests": 485,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 8.083333333333334,
+      "p50_ms": 96.02353000082076,
+      "p95_ms": 334.5588501997542,
+      "p99_ms": 431.30233520059693,
+      "mean_batch_sentences": 1.0,
+      "gpu": {
+        "peak_vram_gib": 0.49806976318359375,
+        "sm_clock_mhz_median": 2265,
+        "sm_clock_mhz_min": 1155,
+        "temperature_c_max": 41
+      },
+      "load_generator_cpu_warning": false
+    },
+    {
+      "concurrency": 4,
+      "requests": 1264,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 21.066666666666666,
+      "p50_ms": 158.44116650077922,
+      "p95_ms": 400.42970485019237,
+      "p99_ms": 531.8889791498805,
+      "mean_batch_sentences": 4.0,
+      "gpu": {
+        "peak_vram_gib": 0.5293197631835938,
+        "sm_clock_mhz_median": 2385.0,
+        "sm_clock_mhz_min": 1650,
+        "temperature_c_max": 41
+      },
+      "load_generator_cpu_warning": false
+    },
+    {
+      "concurrency": 16,
+      "requests": 4016,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 66.93333333333334,
+      "p50_ms": 214.59124649936712,
+      "p95_ms": 404.70306349970997,
+      "p99_ms": 605.7597343500674,
+      "mean_batch_sentences": 16.0,
+      "gpu": {
+        "peak_vram_gib": 0.5605697631835938,
+        "sm_clock_mhz_median": 2595.0,
+        "sm_clock_mhz_min": 1845,
+        "temperature_c_max": 45
+      },
+      "load_generator_cpu_warning": false
+    },
+    {
+      "concurrency": 64,
+      "requests": 6737,
+      "failures": 0,
+      "error_rate": 0.0,
+      "rps": 112.28333333333333,
+      "p50_ms": 537.2192390004784,
+      "p95_ms": 872.1558068005834,
+      "p99_ms": 1075.9364693991665,
+      "mean_batch_sentences": 31.76284584980237,
+      "gpu": {
+        "peak_vram_gib": 0.6543197631835938,
+        "sm_clock_mhz_median": 2835.0,
+        "sm_clock_mhz_min": 2235,
+        "temperature_c_max": 51
+      },
+      "load_generator_cpu_warning": false
+    }
+  ]
+}
