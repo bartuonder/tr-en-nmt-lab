@@ -1,4 +1,4 @@
-"""The parts of README.md that are generated from results files.
+"""Reproduction times taken from the results files, and the table helpers of the documents.
 
 Paths are relative to the repository root, so call these from there.
 """
@@ -9,21 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from nmt.config import load_config
-from nmt.files import atomic_path
 from nmt.study import StudyConfig
 from nmt.study_report import collect_runs
 
 NOT_RECORDED = "not recorded"
-
-
-def replace_block(text: str, name: str, content: str) -> str:
-    """Put ``content`` between the begin and end markers of the block ``name``."""
-    begin, end = f"<!-- {name}:begin -->", f"<!-- {name}:end -->"
-    head, found_begin, rest = text.partition(begin)
-    _, found_end, tail = rest.partition(end)
-    if not found_begin or not found_end:
-        raise ValueError(f"markers of the block {name!r} not found")
-    return f"{head}{begin}\n{content}\n{end}{tail}"
 
 
 def table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
@@ -37,6 +26,11 @@ def study_runs(*names: str) -> list[dict[str, Any]]:
     if missing:
         raise ValueError(f"runs without results: {', '.join(missing)}")
     return runs
+
+
+def load_results() -> list[dict[str, Any]]:
+    files = sorted(Path("results/m8/load").glob("*.json"))
+    return [json.loads(path.read_text(encoding="utf-8")) for path in files]
 
 
 def training_time(runs: Sequence[dict[str, Any]]) -> str:
@@ -53,12 +47,9 @@ def load_test_time(results: Sequence[dict[str, Any]]) -> str:
     return f"over {seconds / 3600:.1f} h ({len(results)} server runs and the identity check)"
 
 
-def durations() -> str:
+def durations_table() -> str:
     distill = json.loads(Path("results/m6/distill.json").read_text(encoding="utf-8"))
     students = study_runs("students")
-    load = [
-        json.loads(p.read_text("utf-8")) for p in sorted(Path("results/m8/load").glob("*.json"))
-    ]
     minutes = distill["translation_seconds"] / 60
     rows = [
         ("`make data`", "network access", NOT_RECORDED),
@@ -80,19 +71,7 @@ def durations() -> str:
         ("`make benchmark`", "exports, idle GPU", NOT_RECORDED),
         ("`make bundle`", "exports", NOT_RECORDED),
         ("`make serve`", "bundle, Docker with GPU", NOT_RECORDED),
-        ("`make loadtest`", "both service images, idle GPU", load_test_time(load)),
+        ("`make loadtest`", "both service images, idle GPU", load_test_time(load_results())),
         ("`make report`", "all results", NOT_RECORDED),
     ]
     return table(["Step, in this order", "Needs", "Time"], rows)
-
-
-def readme_blocks() -> dict[str, str]:
-    return {"durations": durations()}
-
-
-def update_readme(path: Path) -> None:
-    text = path.read_text(encoding="utf-8")
-    for name, content in readme_blocks().items():
-        text = replace_block(text, name, content)
-    with atomic_path(path) as temporary:
-        temporary.write_text(text, encoding="utf-8")

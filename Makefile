@@ -90,7 +90,8 @@ report:
 	$(PY) scripts/benchmark_report.py --config configs/benchmark.yaml
 	$(SERVING) -m loadtest.report
 	$(PY) scripts/make_report.py --studies configs/studies/ablation.yaml \
-		configs/studies/seeds.yaml --readme README.md
+		configs/studies/seeds.yaml --docs
+	$(PY) scripts/check_consistency.py
 
 environment:
 	$(PY) scripts/record_environment.py
