@@ -1,0 +1,8 @@
+# Distilled training data from the teacher named in results/teacher.json.
+teacher: results/teacher.json
+results_dir: results/runs
+source: data/wmt16_tr_en/train.tr
+targets: data/wmt16_tr_en/train.en
+output_dir: data/distill/teacher
+stats_path: results/m6/distill.json
+shard_size: 5000
