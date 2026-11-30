@@ -90,8 +90,10 @@ of one variant, p50 differs by 19% of its value in the median variant
 and by up to 45%. Between repeats of a throughput measurement the largest
 difference per variant is 25% in the median and up to 40%.
 The median graphics clock during the latency phase ranges from 840 to 2850 MHz.
-**Latency and throughput differences of this order or smaller are not resolved**, which
-includes most differences between the precisions of one model.
+**Latency and throughput differences of this order or smaller are not resolved**, and
+variants are not ordered by them. In the figure, a bar spans the p50 of the passes, and
+a ring marks a variant for which no variant of at least its chrF++ is resolvably faster.
+Throughput is listed without a ranking.
 
 | Model | Engine | p50 per pass (ms) | p50 spread | Largest throughput spread | Median clock (MHz) |
 |---|---|---|---|---|---|
@@ -128,34 +130,35 @@ cover the randomness of student training (one seed each).
 
 Each model decodes with its own length penalty. The PyTorch decoder searches longer at
 a higher penalty, so latency differences between models are not due to size alone; how
-much the penalty contributes, in either engine, was not measured. The latency columns
-also carry the timing noise described above.
+much the penalty contributes, in either engine, was not measured. A latency difference
+is resolved if the two p50 values differ by more than the larger range of their passes;
+the last measure is given only for resolved savings.
 
-| Model | Engine | chrF++ lost | p50 saved (ms) | Latency ratio | chrF++ lost per 10 ms saved | p | Loss detected |
-|---|---|---|---|---|---|---|---|
-| teacher 6+6 d512 | pytorch-fp32 | +0.12 | -72.3 | 2.07 | - | 0.003 | no |
-| teacher 6+6 d512 | pytorch-bf16 | +0.12 | -118.4 | 2.76 | - | 0.005 | no |
-| teacher 6+6 d512 | ct2-float16 | -0.09 | -7.2 | 1.11 | - | <0.001 | no |
-| teacher 6+6 d512 | ct2-int8 | -0.09 | -12.1 | 1.18 | - | 0.021 | no |
-| teacher 6+6 d512 | ct2-int8_float16 | -0.06 | -18.4 | 1.27 | - | 0.093 | no |
-| student 3+3 d256 | pytorch-fp32 | +3.21 | -30.1 | 1.45 | - | <0.001 | yes |
-| student 3+3 d256 | pytorch-bf16 | +3.22 | -44.4 | 1.66 | - | <0.001 | yes |
-| student 3+3 d256 | ct2-float32 | +3.00 | 25.5 | 0.62 | 1.175 | <0.001 | yes |
-| student 3+3 d256 | ct2-float16 | +3.03 | 24.4 | 0.64 | 1.240 | <0.001 | yes |
-| student 3+3 d256 | ct2-int8 | +3.02 | 14.2 | 0.79 | 2.122 | <0.001 | yes |
-| student 3+3 d256 | ct2-int8_float16 | +3.05 | 14.3 | 0.79 | 2.131 | <0.001 | yes |
-| student 6+2 d512 | pytorch-fp32 | +1.25 | -14.7 | 1.22 | - | <0.001 | yes |
-| student 6+2 d512 | pytorch-bf16 | +1.21 | -19.7 | 1.29 | - | <0.001 | yes |
-| student 6+2 d512 | ct2-float32 | +1.22 | 36.3 | 0.46 | 0.336 | <0.001 | yes |
-| student 6+2 d512 | ct2-float16 | +1.21 | 27.2 | 0.60 | 0.447 | <0.001 | yes |
-| student 6+2 d512 | ct2-int8 | +1.21 | 22.3 | 0.67 | 0.541 | <0.001 | yes |
-| student 6+2 d512 | ct2-int8_float16 | +1.20 | 27.4 | 0.59 | 0.440 | <0.001 | yes |
-| student 6+1 d512 | pytorch-fp32 | +3.61 | 17.9 | 0.73 | 2.018 | <0.001 | yes |
-| student 6+1 d512 | pytorch-bf16 | +3.62 | 10.5 | 0.84 | 3.438 | <0.001 | yes |
-| student 6+1 d512 | ct2-float32 | +3.52 | 46.0 | 0.32 | 0.765 | <0.001 | yes |
-| student 6+1 d512 | ct2-float16 | +3.49 | 47.2 | 0.30 | 0.740 | <0.001 | yes |
-| student 6+1 d512 | ct2-int8 | +3.49 | 42.3 | 0.37 | 0.824 | <0.001 | yes |
-| student 6+1 d512 | ct2-int8_float16 | +3.43 | 43.1 | 0.36 | 0.796 | <0.001 | yes |
+| Model | Engine | chrF++ lost | p50 saved (ms) | Latency ratio | Latency resolved | chrF++ lost per 10 ms saved | p | Loss detected |
+|---|---|---|---|---|---|---|---|---|
+| teacher 6+6 d512 | pytorch-fp32 | +0.12 | -72.3 | 2.07 | yes | - | 0.003 | no |
+| teacher 6+6 d512 | pytorch-bf16 | +0.12 | -118.4 | 2.76 | yes | - | 0.005 | no |
+| teacher 6+6 d512 | ct2-float16 | -0.09 | -7.2 | 1.11 | no | - | <0.001 | no |
+| teacher 6+6 d512 | ct2-int8 | -0.09 | -12.1 | 1.18 | no | - | 0.021 | no |
+| teacher 6+6 d512 | ct2-int8_float16 | -0.06 | -18.4 | 1.27 | yes | - | 0.093 | no |
+| student 3+3 d256 | pytorch-fp32 | +3.21 | -30.1 | 1.45 | yes | - | <0.001 | yes |
+| student 3+3 d256 | pytorch-bf16 | +3.22 | -44.4 | 1.66 | yes | - | <0.001 | yes |
+| student 3+3 d256 | ct2-float32 | +3.00 | 25.5 | 0.62 | yes | 1.175 | <0.001 | yes |
+| student 3+3 d256 | ct2-float16 | +3.03 | 24.4 | 0.64 | yes | 1.240 | <0.001 | yes |
+| student 3+3 d256 | ct2-int8 | +3.02 | 14.2 | 0.79 | yes | 2.122 | <0.001 | yes |
+| student 3+3 d256 | ct2-int8_float16 | +3.05 | 14.3 | 0.79 | yes | 2.131 | <0.001 | yes |
+| student 6+2 d512 | pytorch-fp32 | +1.25 | -14.7 | 1.22 | no | - | <0.001 | yes |
+| student 6+2 d512 | pytorch-bf16 | +1.21 | -19.7 | 1.29 | yes | - | <0.001 | yes |
+| student 6+2 d512 | ct2-float32 | +1.22 | 36.3 | 0.46 | yes | 0.336 | <0.001 | yes |
+| student 6+2 d512 | ct2-float16 | +1.21 | 27.2 | 0.60 | yes | 0.447 | <0.001 | yes |
+| student 6+2 d512 | ct2-int8 | +1.21 | 22.3 | 0.67 | yes | 0.541 | <0.001 | yes |
+| student 6+2 d512 | ct2-int8_float16 | +1.20 | 27.4 | 0.59 | yes | 0.440 | <0.001 | yes |
+| student 6+1 d512 | pytorch-fp32 | +3.61 | 17.9 | 0.73 | yes | 2.018 | <0.001 | yes |
+| student 6+1 d512 | pytorch-bf16 | +3.62 | 10.5 | 0.84 | no | - | <0.001 | yes |
+| student 6+1 d512 | ct2-float32 | +3.52 | 46.0 | 0.32 | yes | 0.765 | <0.001 | yes |
+| student 6+1 d512 | ct2-float16 | +3.49 | 47.2 | 0.30 | yes | 0.740 | <0.001 | yes |
+| student 6+1 d512 | ct2-int8 | +3.49 | 42.3 | 0.37 | yes | 0.824 | <0.001 | yes |
+| student 6+1 d512 | ct2-int8_float16 | +3.43 | 43.1 | 0.36 | yes | 0.796 | <0.001 | yes |
 
 Expectations:
 
