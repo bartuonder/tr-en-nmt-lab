@@ -42,9 +42,13 @@ def arguments(bundles: Path, tmp_path: Path, *extra: str, card: Path = CARD) -> 
     return [*values, "--staging", str(tmp_path / "staging"), *extra]
 
 
-def licensed_card(tmp_path: Path) -> Path:
+def unlicensed_card(tmp_path: Path) -> Path:
     path = tmp_path / "card.md"
-    path.write_text(CARD.read_text().replace("license_name: unspecified", "license_name: x"))
+    text = CARD.read_text(encoding="utf-8")
+    chosen = "license: cc-by-sa-4.0\n"
+    assert chosen in text
+    unchosen = "license: other\nlicense_name: unspecified\n"
+    path.write_text(text.replace(chosen, unchosen), encoding="utf-8")
     return path
 
 
@@ -63,7 +67,7 @@ def test_a_dry_run_stages_the_files_and_uploads_nothing(
         f"{module}.py" for module in upload.SPACE_MODULES
     }
     output = capsys.readouterr().out
-    assert "dry run: nothing was uploaded (no license chosen yet)" in output
+    assert "dry run: nothing was uploaded\n" in output
     assert "student/model.bin" in output and "(private)" in output
 
 
@@ -86,7 +90,7 @@ def test_uploading_needs_a_license_and_a_token(
 ) -> None:
     monkeypatch.setenv("HF_TOKEN", token)
     monkeypatch.setattr(upload, "upload", lambda *a: pytest.fail("uploaded"))
-    card = licensed_card(tmp_path) if licensed else CARD
+    card = CARD if licensed else unlicensed_card(tmp_path)
 
     assert upload.main(arguments(bundles, tmp_path, "--execute", card=card)) == 1
 
@@ -100,9 +104,8 @@ def test_execute_uploads_privately_unless_told_otherwise(
     calls = []
     monkeypatch.setenv("HF_TOKEN", "secret-token")
     monkeypatch.setattr(upload, "upload", lambda *a: calls.append(a))
-    card = licensed_card(tmp_path)
 
-    assert upload.main(arguments(bundles, tmp_path, "--execute", card=card)) == 0
+    assert upload.main(arguments(bundles, tmp_path, "--execute")) == 0
 
     assert [(repo, kind, private) for _, repo, kind, private, _ in calls] == [
         ("someone/model", "model", True),
@@ -137,10 +140,33 @@ def test_the_loading_example_of_the_card_translates_like_the_servers(
     assert namespace["translations"] == Translator(bundle, "cpu").translate(LINES)
 
 
-def test_the_card_states_no_license_and_its_metadata_parses() -> None:
-    header = yaml.safe_load(CARD.read_text().split("---\n", 2)[1])
+def test_a_dry_run_notes_a_missing_license(
+    upload, bundles: Path, tmp_path: Path, capsys: pytest.CaptureFixture
+) -> None:
+    upload.main(arguments(bundles, tmp_path, card=unlicensed_card(tmp_path)))
 
-    assert header["license"] == "other" and header["license_name"] == "unspecified"
+    assert "(no license chosen yet)" in capsys.readouterr().out
+
+
+def test_the_code_and_the_model_files_state_their_licenses(
+    upload, bundles: Path, tmp_path: Path
+) -> None:
+    upload.main(arguments(bundles, tmp_path))
+    space = tmp_path / "staging" / "space"
+    notice = (ROOT / "LICENSE").read_text(encoding="utf-8")
+
+    assert notice.startswith("MIT License")
+    assert (space / "LICENSE").read_text(encoding="utf-8") == notice
+    header = (space / "README.md").read_text(encoding="utf-8").split("---\n")[1]
+    assert yaml.safe_load(header)["license"] == "mit"
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "[MIT license](LICENSE)" in readme and "CC BY-SA 4.0" in readme
+
+
+def test_the_card_states_its_license_and_its_metadata_parses() -> None:
+    header = yaml.safe_load(CARD.read_text(encoding="utf-8").split("---\n", 2)[1])
+
+    assert header["license"] == "cc-by-sa-4.0" and "license_name" not in header
     assert header["language"] == ["tr", "en"]
     metrics = header["model-index"][0]["results"][0]["metrics"]
     assert [entry["type"] for entry in metrics] == ["bleu", "chrf"]

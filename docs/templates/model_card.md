@@ -2,8 +2,7 @@
 language:
   - tr
   - en
-license: other
-license_name: unspecified
+license: cc-by-sa-4.0
 library_name: ctranslate2
 pipeline_tag: translation
 datasets:
@@ -104,5 +103,10 @@ original articles.
 
 ## License
 
-No license has been chosen for these weights, so no right to use or redistribute them is
-granted yet. Check the data terms above before choosing one.
+The model files in this repository (weights, vocabularies, tokenizers and settings) are released
+under the [Creative Commons Attribution-ShareAlike 4.0 International
+license](https://creativecommons.org/licenses/by-sa/4.0/), following the share-alike license that
+the compiler of the training corpus, Nikola Ljubešić, states for it (the compiler's page linked
+version 3.0 when last read). No terms were found for the original articles, and this license
+cannot grant rights that the data does not. The code that produced the models is under the MIT
+license.

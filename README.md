@@ -222,11 +222,13 @@ the load test, and a demo that needs no data:
 
 ## License and data
 
-No license has been chosen for the code or the model weights of this repository yet, so no right
-to reuse them is granted.
+The code is released under the [MIT license](LICENSE). The model files are released under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as stated in the
+[model card](release/model_card.md); the weights are not stored in this repository.
 
 The corpus is not redistributed. What its distributors state, and where no statement was found,
 is listed in [data/README.md](data/README.md): the SETimes parallel corpus is published as
 CC-BY-SA by its compiler, while no terms were found for the original articles or for the WMT16
-development and test sets. The reference models carry their own licenses
+development and test sets, and the license chosen for the model files does not settle those
+questions. The reference models carry their own licenses
 (`facebook/nllb-200-distilled-600M` is non-commercial).

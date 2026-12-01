@@ -44,6 +44,7 @@ def stage_space(source: Path, out: Path) -> Path:
     out.mkdir(parents=True)
     for file in ("app.py", "README.md", "requirements.txt"):
         shutil.copyfile(source / "space" / file, out / file)
+    shutil.copyfile(ROOT / "LICENSE", out / "LICENSE")
     (out / "nmt").mkdir()
     for module in SPACE_MODULES:
         shutil.copyfile(ROOT / "src" / "nmt" / f"{module}.py", out / "nmt" / f"{module}.py")

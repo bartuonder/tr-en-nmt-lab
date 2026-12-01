@@ -89,6 +89,7 @@ def test_a_number_written_by_hand_is_found(line: str) -> None:
         "WMT16 newstest2016 with sacreBLEU 13a and chrF++ for RQ4.",
         "The 6+2 student in int8_float16 at 8k, p50 on WSL2.",
         "As shown before (Vaswani et al., 2017; Press and Wolf, 2017).",
+        "Under CC BY-SA 4.0 (cc-by-sa-4.0), Attribution-ShareAlike 4.0 International.",
         "## 3. Model",
         "1. First item",
         "Run `make smoke` or `unigram_8000-d0.3-s1`.",

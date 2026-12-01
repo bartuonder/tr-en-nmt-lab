@@ -115,6 +115,7 @@ ALLOWED = [
     r"CUDA 1[23]",
     r"(cc-by-nc-4\.0|apache-2\.0)",
     r"version 3\.0",
+    r"(cc-by-sa-4\.0|(CC BY-SA|Attribution-ShareAlike) 4\.0)",
     r"\d{4}-\d{2}-\d{2}",
     r"(Figure|Table|Section) \d+",
     # The share of identical outputs required in research_questions.md.
