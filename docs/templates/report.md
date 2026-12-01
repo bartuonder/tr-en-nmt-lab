@@ -44,7 +44,7 @@ Tiedemann, 2012). Of {{ data#splits.train.before.pairs | , }} pairs,
 {{ data#splits.train.removed.too_long }} overlong ones. Validation is newsdev2016
 ({{ data#splits.valid.counts.pairs | , }} sentences) and test is newstest2016
 ({{ data#splits.test.counts.pairs | , }} sentences), both unfiltered and verified to be identical
-to the official files.
+to the official files. The FLORES benchmark, an optional second test set, was not evaluated.
 
 All scores are sacreBLEU (Post, 2018) BLEU (Papineni et al., 2002) with the default 13a
 tokenization and chrF++ (Popović, 2017) with word order two, on detokenized output against the raw

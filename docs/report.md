@@ -44,7 +44,7 @@ Tiedemann, 2012). Of 205,756 pairs,
 5 overlong ones. Validation is newsdev2016
 (1,001 sentences) and test is newstest2016
 (3,000 sentences), both unfiltered and verified to be identical
-to the official files.
+to the official files. The FLORES benchmark, an optional second test set, was not evaluated.
 
 All scores are sacreBLEU (Post, 2018) BLEU (Papineni et al., 2002) with the default 13a
 tokenization and chrF++ (Popović, 2017) with word order two, on detokenized output against the raw

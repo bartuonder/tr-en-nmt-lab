@@ -158,6 +158,7 @@ the load test, and a demo that needs no data:
 - Latency and load measurements come from one desktop machine under WSL2 without a fixed GPU
   clock; the load generator ran on the same machine. CPU inference was not measured.
 - Servers have no authentication or TLS.
+- There is one test set; the FLORES benchmark was not evaluated.
 - COMET and checkpoint averaging were added after the results were known. COMET is one learned
   model, not validated for this language pair here; averaging was tried on one separate run.
 
