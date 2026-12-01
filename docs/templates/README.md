@@ -37,6 +37,11 @@ The full account is in the [technical report](docs/report.md).
   {{ fact:rps_student_triton_64 | .0f }} against {{ fact:rps_student_none_64 | .0f }} requests per
   second for the served student). Quantized output depends on which sentences share a batch.
 
+- **Checkpoint averaging (post-hoc).** On a separate run of the teacher's configuration,
+  averaging the last {{ averaging#chosen_count }} checkpoints (chosen on validation) changed test
+  chrF++ by {{ averaging#comparisons.test.chrf_delta | +.2f }} against the final checkpoint
+  (p {{ averaging#comparisons.test.chrf_p | .3f }}): no gain was detected.
+
 ## Results
 
 Test set: newstest2016. BLEU and chrF++ are sacreBLEU scores on detokenized output; COMET scores

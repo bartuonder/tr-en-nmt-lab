@@ -72,6 +72,7 @@ def durations_table() -> str:
         ("`make bundle`", "exports", NOT_RECORDED),
         ("`make serve`", "bundle, Docker with GPU", NOT_RECORDED),
         ("`make loadtest`", "both service images, idle GPU", load_test_time(load_results())),
+        ("`make averaging`", "tokenizers, GPU", training_time(study_runs("averaging"))),
         ("`make comet`", "stored test outputs, GPU, network", NOT_RECORDED),
         ("`make report`", "all results and scores", NOT_RECORDED),
     ]

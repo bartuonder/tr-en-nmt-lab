@@ -37,6 +37,11 @@ The full account is in the [technical report](docs/report.md).
   174 against 17 requests per
   second for the served student). Quantized output depends on which sentences share a batch.
 
+- **Checkpoint averaging (post-hoc).** On a separate run of the teacher's configuration,
+  averaging the last 5 checkpoints (chosen on validation) changed test
+  chrF++ by +0.10 against the final checkpoint
+  (p 0.086): no gain was detected.
+
 ## Results
 
 Test set: newstest2016. BLEU and chrF++ are sacreBLEU scores on detokenized output; COMET scores
@@ -166,6 +171,7 @@ runs from the repository root. Times are those recorded in `results/`.
 | `make bundle` | exports | not recorded |
 | `make serve` | bundle, Docker with GPU | not recorded |
 | `make loadtest` | both service images, idle GPU | over 1.4 h (18 server runs and the identity check) |
+| `make averaging` | tokenizers, GPU | 0.9 h of training (1 run), plus evaluation |
 | `make comet` | stored test outputs, GPU, network | not recorded |
 | `make report` | all results and scores | not recorded |
 

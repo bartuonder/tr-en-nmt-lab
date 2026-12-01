@@ -11,6 +11,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
+from nmt.analysis import ALPHA
 from nmt.files import atomic_path
 from nmt.readme import durations_table, load_results, study_runs
 from nmt.readme import table as markdown_table
@@ -27,6 +28,8 @@ TEMPLATES = Path("docs/templates")
 
 ALIASES = {
     "analysis": "results/analysis.json",
+    "averaging": "results/averaging/summary.json",
+    "averaging_run": "results/averaging/runs/snapshots-unigram_8000-d0.3-s1.json",
     "comet": "results/comet/scores.json",
     "comet_analysis": "results/comet/analysis.json",
     "data": "results/data_stats.json",
@@ -73,6 +76,39 @@ def _p(value: float) -> str:
 def _model_name(label: str) -> str:
     """Short model names: "teacher 6+6" and "student 6+2 d512"."""
     return label.removesuffix(" d512") if label.startswith("teacher") else label
+
+
+def averaging_table() -> str:
+    """The checkpoints of the averaging run; test scores exist only for the two compared."""
+    summary = read("averaging")
+
+    def row(label: str, entry: dict[str, Any]) -> list[str]:
+        scores = [
+            "-" if entry[split] is None else f"{entry[split]['metrics'][metric]['score']:.2f}"
+            for split in ("valid", "test")
+            for metric in ("bleu", "chrf")
+        ]
+        return [label, f"{entry['selection']['length_penalty']:g}", *scores]
+
+    rows = []
+    for system in summary["systems"]:
+        label = "final checkpoint"
+        if system["name"] != "final":
+            count = len(system["averaged"])
+            label = f"average of the last {count}"
+            label += " (chosen)" if count == summary["chosen_count"] else ""
+        rows.append(row(label, system))
+    best = read("averaging_run")
+    rows.append(row("best by greedy BLEU (context)", best))
+    header = ["Checkpoint of the separate run", "Length penalty", "Valid BLEU", "Valid chrF++"]
+    header += ["Test BLEU", "Test chrF++"]
+    return markdown_table(header, rows)
+
+
+def averaging_p_values() -> list[float]:
+    """The four p-values of the chosen average against the final checkpoint."""
+    comparisons = read("averaging")["comparisons"]
+    return [comparisons[s][f"{m}_p"] for s in ("valid", "test") for m in ("chrf", "bleu")]
 
 
 def _comet_scores() -> dict[str, float]:
@@ -342,6 +378,7 @@ def length_table() -> str:
 
 
 TABLES: dict[str, Callable[[], str]] = {
+    "averaging": averaging_table,
     "benchmark": benchmark_table,
     "comet_distillation": comet_distillation_table,
     "distillation": distillation_table,
@@ -481,6 +518,8 @@ FACTS: dict[str, Callable[[], Any]] = {
     ],
     "bpe_16k_32k_means": lambda: _seed_mean_difference("bpe_16000", "bpe_32000"),
     "int8_float16_slower": lambda: slower_beyond_spread("ct2-int8_float16"),
+    "averaging_smallest_p": lambda: min(averaging_p_values()),
+    "significance_level": lambda: ALPHA,
     "scored_systems": lambda: len(read("comet")["systems"]),
     "rank_comet_chrf": lambda: metric_agreement("comet", "chrf")["spearman"],
     "rank_comet_bleu": lambda: metric_agreement("comet", "bleu")["spearman"],

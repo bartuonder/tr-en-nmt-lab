@@ -19,6 +19,8 @@ outcomes are:
   output differs because the two decoders stop differently.
 - Batching multiplied the throughput of the servers, at the price of output that depends on the
   batch when int8 weights are used.
+- Two post-hoc checks changed nothing: checkpoint averaging on a separate run gave no detected
+  gain, and the learned metric COMET ranks the systems almost as chrF++ does.
 
 ## 1. Introduction
 
@@ -244,6 +246,30 @@ words and precision. Conclusions that hold in only one of them are weak.
 
 {{ table:lengths }}
 
+**Post-hoc: checkpoint averaging.** Planned in `averaging_plan.md` after the results above.
+The teacher's run kept only its best and last checkpoints, so this is **a separate run** with the
+teacher's configuration and seed that also saved the weights every {{ averaging#spacing | , }}
+updates. GPU training is not bitwise reproducible; the teacher and everything built on it are
+unchanged. Averages of the last {{ averaging#candidates[0] }},
+{{ averaging#candidates[1] }} and {{ averaging#candidates[2] }} checkpoints were compared with
+the final checkpoint, each with its own length penalty chosen on validation, and validation
+chrF++ chose the average of {{ averaging#chosen_count }}.
+
+{{ table:averaging }}
+
+Against the final checkpoint, the chosen average differs on test by
+{{ averaging#comparisons.test.chrf_delta | +.2f }} chrF++
+(p {{ averaging#comparisons.test.chrf_p | .3f }}) and
+{{ averaging#comparisons.test.bleu_delta | +.2f }} BLEU
+(p {{ averaging#comparisons.test.bleu_p | .3f }}), and on validation by
+{{ averaging#comparisons.valid.chrf_delta | +.2f }} chrF++
+(p {{ averaging#comparisons.valid.chrf_p | .3f }}) and
+{{ averaging#comparisons.valid.bleu_delta | +.2f }} BLEU
+(p {{ averaging#comparisons.valid.bleu_p | .3f }}). All four p-values are above
+{{ fact:significance_level }}: **no gain from averaging was detected.** On validation the run's
+best checkpoint by greedy BLEU, the rule the study uses, scores
+{{ averaging_run#valid.metrics.chrf.score | .2f }} chrF++, above every average.
+
 **Post-hoc: a learned metric (COMET).** This comparison was added after all results above were
 known and belongs to none of the planned questions. COMET (Rei et al., 2020) scores a source, an
 output and a reference with a neural model; the model used is `Unbabel/wmt22-comet-da` (Rei et
@@ -284,6 +310,7 @@ part of its training was not examined. The paired bootstrap resamples sentences 
   load generator shared the machine with the servers. CPU inference was not measured.
 - Neither server was tuned; one batching setting was used.
 - No error analysis is reported.
+- Checkpoint averaging was tried on one separate run, with one spacing of checkpoints.
 - COMET was added after the results, uses one model version, and was not validated for this
   language pair here.
 - Licenses of parts of the data could not be established (`data/README.md`).

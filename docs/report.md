@@ -19,6 +19,8 @@ outcomes are:
   output differs because the two decoders stop differently.
 - Batching multiplied the throughput of the servers, at the price of output that depends on the
   batch when int8 weights are used.
+- Two post-hoc checks changed nothing: checkpoint averaging on a separate run gave no detected
+  gain, and the learned metric COMET ranks the systems almost as chrF++ does.
 
 ## 1. Introduction
 
@@ -315,6 +317,36 @@ words and precision. Conclusions that hold in only one of them are weak.
 | `nllb-200-distilled-600M` | 50.22 | 52.77 | 55.43 | 55.57 | 56.63 |
 | `opus-mt-tr-en` | 50.43 | 49.96 | 52.18 | 51.75 | 49.83 |
 
+**Post-hoc: checkpoint averaging.** Planned in `averaging_plan.md` after the results above.
+The teacher's run kept only its best and last checkpoints, so this is **a separate run** with the
+teacher's configuration and seed that also saved the weights every 1,000
+updates. GPU training is not bitwise reproducible; the teacher and everything built on it are
+unchanged. Averages of the last 3,
+5 and 10 checkpoints were compared with
+the final checkpoint, each with its own length penalty chosen on validation, and validation
+chrF++ chose the average of 5.
+
+| Checkpoint of the separate run | Length penalty | Valid BLEU | Valid chrF++ | Test BLEU | Test chrF++ |
+|---|---|---|---|---|---|
+| final checkpoint | 3.2 | 18.60 | 44.68 | 17.12 | 44.02 |
+| average of the last 3 | 4 | 18.73 | 44.67 | - | - |
+| average of the last 5 (chosen) | 4 | 18.84 | 44.87 | 17.30 | 44.13 |
+| average of the last 10 | 4 | 18.60 | 44.67 | - | - |
+| best by greedy BLEU (context) | 2.4 | 19.16 | 45.02 | - | - |
+
+Against the final checkpoint, the chosen average differs on test by
++0.10 chrF++
+(p 0.086) and
++0.18 BLEU
+(p 0.065), and on validation by
++0.19 chrF++
+(p 0.105) and
++0.24 BLEU
+(p 0.100). All four p-values are above
+0.05: **no gain from averaging was detected.** On validation the run's
+best checkpoint by greedy BLEU, the rule the study uses, scores
+45.02 chrF++, above every average.
+
 **Post-hoc: a learned metric (COMET).** This comparison was added after all results above were
 known and belongs to none of the planned questions. COMET (Rei et al., 2020) scores a source, an
 output and a reference with a neural model; the model used is `Unbabel/wmt22-comet-da` (Rei et
@@ -369,6 +401,7 @@ part of its training was not examined. The paired bootstrap resamples sentences 
   load generator shared the machine with the servers. CPU inference was not measured.
 - Neither server was tuned; one batching setting was used.
 - No error analysis is reported.
+- Checkpoint averaging was tried on one separate run, with one spacing of checkpoints.
 - COMET was added after the results, uses one model version, and was not validated for this
   language pair here.
 - Licenses of parts of the data could not be established (`data/README.md`).

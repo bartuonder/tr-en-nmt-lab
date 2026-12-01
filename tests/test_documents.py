@@ -7,6 +7,7 @@ import pytest
 from nmt.documents import (
     DOCUMENTS,
     FACTS,
+    averaging_p_values,
     check_documents,
     comet_effect,
     comparison,
@@ -183,3 +184,21 @@ def test_comet_leaves_the_picture_of_distillation_unchanged() -> None:
         assert effect["comet_delta"] > 0 and effect["comet_p"] < 0.001
         assert effect["chrf_delta"] > 0 and effect["bleu_delta"] > 0
     assert comet_effect("6x2-d512")["comet_p"] > 0.05
+
+
+def test_averaging_is_a_separate_run_and_shows_no_detected_gain() -> None:
+    summary = read("averaging")
+    run = read("averaging_run")
+    teacher = read("teacher")
+
+    assert summary["run"] == run["name"] != teacher["name"]
+    assert run["checkpoint"]["sha256"] != teacher["checkpoint"]["sha256"]
+    for key in ("model", "optimizer", "max_tokens", "seed", "updates"):
+        assert run["training"]["config"][key] == teacher["training"]["config"][key]
+    assert min(averaging_p_values()) > 0.05
+    averages = [s for s in summary["systems"] if s["name"] != "final"]
+    scores = {len(s["averaged"]): s["valid"]["metrics"]["chrf"]["score"] for s in averages}
+    assert summary["chosen_count"] == max(scores, key=scores.get)
+    assert run["valid"]["metrics"]["chrf"]["score"] > max(scores.values())
+    tested = {s["name"] for s in summary["systems"] if s["test"]}
+    assert tested == {"final", f"average-{summary['chosen_count']}"}
