@@ -100,7 +100,7 @@ def evaluate_run(run_dir: Path, plan: EvaluationPlan, results_path: Path) -> dic
         "precision": "fp32",
     }
     if previous is None:
-        result["selection"], outputs = _select(plan, tokenizer, model, [])
+        result["selection"], outputs = select_length_penalty(plan, tokenizer, model, [])
         chosen = outputs[result["selection"]["length_penalty"]]
         result["valid"] = score_split(run_dir / "eval" / "valid.hyp", "valid", plan, chosen)
         result["evaluation_commit"] = commit
@@ -126,7 +126,7 @@ def evaluate_run(run_dir: Path, plan: EvaluationPlan, results_path: Path) -> dic
     return result
 
 
-def _select(
+def select_length_penalty(
     plan: EvaluationPlan, tokenizer: Tokenizer, model: Transformer, known: list[dict[str, Any]]
 ) -> tuple[dict[str, Any], dict[float, list[str]]]:
     """Translate the validation set at every penalty without a ``known`` row, then choose."""
@@ -184,7 +184,7 @@ def _extend(
         "original_grid",
         {key: result[key] for key in ("selection", "valid", "test", "evaluation_commit")},
     )
-    selection, outputs = _select(plan, tokenizer, model, old["grid"])
+    selection, outputs = select_length_penalty(plan, tokenizer, model, old["grid"])
     result["selection"] = selection
     result["evaluation_commit"] = commit
     chosen = selection["length_penalty"]
