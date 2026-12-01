@@ -4,31 +4,29 @@
 
 ## Summary
 
-An encoder-decoder Transformer was implemented from scratch and trained on the WMT16 Turkish to
-English data. A pre-registered tokenizer study compared BPE and Unigram segmentation at three
-vocabulary sizes; the best model then served as the teacher for three smaller students, which
-were exported to CTranslate2, benchmarked and served behind two servers under load. The main
-outcomes are:
+A Transformer written from scratch was trained on the WMT16 Turkish to English data. A
+pre-registered study compared BPE and Unigram tokenizers at three vocabulary sizes; the best model
+taught three smaller students, which were exported to CTranslate2, benchmarked and served under
+load. The main outcomes:
 
 - Larger vocabularies did not help. The only supported advantage of one segmentation algorithm,
   Unigram over BPE at 32k on chrF++, disappears in BLEU, which favours BPE there.
 - Distillation helped the 3+3 and 6+1 students and not the 6+2 student.
-- Quantization to int8 cost little quality. The other two expectations about the students did
-  not hold.
-- The converted models compute the same probabilities as the PyTorch models, but beam search
-  output differs because the two decoders stop differently.
-- Batching multiplied the throughput of the servers, at the price of output that depends on the
-  batch when int8 weights are used.
-- Two post-hoc checks changed nothing: checkpoint averaging on a separate run gave no detected
-  gain, and the learned metric COMET ranks the systems almost as chrF++ does.
+- Quantization to int8 cost little quality; the other two expectations about the students did not
+  hold.
+- Converted models compute the same probabilities as the PyTorch models, but beam search output
+  differs because the two decoders stop differently.
+- Batching multiplied server throughput, at the price of output that depends on the batch with
+  int8 weights.
+- Post hoc, checkpoint averaging on a separate run gave no detected gain, and the learned metric
+  COMET ranks the systems almost as chrF++ does.
 
 ## 1. Introduction
 
-Turkish is agglutinative: much of what English expresses with separate words is carried by
-suffixes. Subword segmentation therefore matters for the source side, and the amount of parallel
-data publicly used for this pair is small. This work treats the translation system as an
-engineering whole. It asks four questions, fixed in writing before the runs that answer them
-(`docs/research_questions.md`):
+Turkish is agglutinative: much of what English says with separate words is carried by suffixes, so
+subword segmentation matters on the source side, and publicly used parallel data for this pair is
+small. This work treats the translation system as an engineering whole and asks four questions,
+fixed in writing before the runs that answer them (`research_questions.md`):
 
 - **RQ1.** At equal vocabulary size, does Unigram differ from BPE in chrF++ beyond seed variance?
 - **RQ2.** How does vocabulary size affect quality, and consistently across both algorithms?
@@ -46,11 +44,11 @@ Tiedemann, 2012). Of {{ data#splits.train.before.pairs | , }} pairs,
 ({{ data#splits.test.counts.pairs | , }} sentences), both unfiltered and verified to be identical
 to the official files. The FLORES benchmark, an optional second test set, was not evaluated.
 
-All scores are sacreBLEU (Post, 2018) BLEU (Papineni et al., 2002) with the default 13a
-tokenization and chrF++ (Popović, 2017) with word order two, on detokenized output against the raw
-references. chrF++ is the primary metric. Hyperparameters, including the length penalty, were
-chosen on validation data only. Systems are compared with a paired bootstrap over test sentences
-(Koehn, 2004), which covers the sampling of sentences but not the randomness of training.
+Scores are sacreBLEU (Post, 2018) BLEU (Papineni et al., 2002) with 13a tokenization and chrF++
+(Popović, 2017) with word order two, on detokenized output against the raw references. chrF++ is
+primary. Hyperparameters, including the length penalty, were chosen on validation data only.
+Systems are compared with a paired bootstrap over test sentences (Koehn, 2004), which covers the
+sampling of sentences but not the randomness of training.
 
 ## 3. Model, training and decoding
 
@@ -64,25 +62,22 @@ and Wolf, 2017). With a vocabulary of 8k pieces it has {{ teacher#parameters | M
 parameters. A joint SentencePiece tokenizer (Kudo and Richardson, 2018) is trained on both sides
 of the training data, using BPE (Sennrich et al., 2016) or Unigram segmentation (Kudo, 2018).
 
-Training uses AdamW with β of {{ teacher#training.config.optimizer.beta1 }} and
+Training uses AdamW (β {{ teacher#training.config.optimizer.beta1 }} and
 {{ teacher#training.config.optimizer.beta2 }}, weight decay
-{{ teacher#training.config.optimizer.weight_decay }}, a peak learning rate of
+{{ teacher#training.config.optimizer.weight_decay }}), a peak learning rate of
 {{ teacher#training.config.optimizer.peak_lr }} after
 {{ teacher#training.config.optimizer.warmup_updates | , }} warm-up updates with inverse square
 root decay, label smoothing {{ teacher#training.config.optimizer.label_smoothing }}, gradient
 clipping, batches of at most {{ teacher#training.config.max_tokens | , }} padded tokens and bf16
 autocast on one {{ environment#gpu.name }}. The checkpoint with the highest greedy BLEU on a fixed
-validation subset is kept. Decoding is a batched beam search with a key-value cache, beam
+validation subset is kept. Decoding is a batched beam search with a key-value cache and beam
 {{ teacher#decode.beam_size }}; the length penalty is the exponent applied to the length when
-hypotheses are ranked.
-
-Runs are launched by a study runner under a watchdog, which restarts a run that stops writing
-from its last checkpoint; on the development machine GPU training occasionally stalled without
-an error, and the recorded study runs include {{ fact:training_restarts }} such restarts. As a
-check of the pipeline, the same code trained on IWSLT14 German to English reaches a test BLEU of
-{{ iwslt#test.metrics.bleu.score | .2f }} (lowercased) and
-{{ iwslt#test.tokenized_bleu.score | .2f }} on a tokenized approximation, about the level of
-published small Transformer results (references in `research_questions.md`).
+hypotheses are ranked. A watchdog restarts a run that stops writing, from its last checkpoint:
+GPU training on this machine occasionally stalled without an error, and the study runs include
+{{ fact:training_restarts }} such restarts. As a pipeline check, the same code reaches a test BLEU
+of {{ iwslt#test.metrics.bleu.score | .2f }} (lowercased;
+{{ iwslt#test.tokenized_bleu.score | .2f }} on a tokenized approximation) on IWSLT14 German to
+English, about the level of published small Transformers (references in `research_questions.md`).
 
 ## 4. Tokenizer study
 
@@ -96,34 +91,30 @@ epochs.
 
 {{ table:tokenizers }}
 
-The planned tests on the outputs of the first seed, with their thresholds adjusted for the number of tests
-and a requirement that a difference exceed twice the seed noise
-({{ analysis#seed_noise | .2f }} chrF++), give:
-
-{{ table:study_tests }}
-
-**RQ1.** No difference was detected at 8k and 16k. At 32k Unigram is higher by
-{{ fact:unigram32k_chrf | .2f }} chrF++. **The advantage disappears in BLEU**: there Unigram is
+**RQ1.** The planned tests use the outputs of the first seed, adjust their thresholds for the
+number of tests and require a difference above twice the seed noise
+({{ analysis#seed_noise | .2f }} chrF++); all of them are listed in `analysis.md`. No difference
+was detected at 8k and 16k. At 32k Unigram is higher by {{ fact:unigram32k_chrf | .2f }} chrF++
+(p {{ fact:unigram32k_chrf_p }}). **The advantage disappears in BLEU**: there Unigram is
 {{ fact:unigram32k_bleu | abs.2f }} points lower (p {{ fact:unigram32k_bleu_p }}). The result
-therefore depends on the metric and should not be read as better translations.
+depends on the metric and should not be read as better translations.
 
 **RQ2.** Going from 16k to 32k pieces lowered chrF++ for BPE:
 {{ fact:bpe_16k_32k | .2f }} between the first seeds, which the planned test compares, and
 {{ fact:bpe_16k_32k_means | .2f }} between the means of the table, which averages three seeds at
-16k and has one at 32k. Between 8k and 16k nothing was detected for either algorithm.
-Both algorithms rank the sizes alike on test and differently on validation. All runs overfit
-before the end, the larger vocabularies earliest, so the comparison is conditional on the chosen
-dropout and budget.
+16k and has one at 32k. Between 8k and 16k nothing was detected for either algorithm. Both
+algorithms rank the sizes alike on test and differently on validation. All runs overfit before the
+end, the larger vocabularies earliest, so the comparison is conditional on dropout and budget.
 
 **RQ3.** The rank correlation between source fertility and test chrF++ over the six
 configurations is {{ analysis#research_questions.rq3.test.rho | +.2f }}
 (p {{ analysis#research_questions.rq3.test.p | .3f }}); with six points the test has little power,
 and fertility is tied to vocabulary size.
 
-The first grid of length penalties ended too low: most runs chose its upper end. It was extended
-after those results, as recorded under "Deviations"; no run chooses an end of the new grid.
-Because the penalty is selected by chrF++, test BLEU fell for most runs, by up to
-{{ fact:bleu_drop_longer_grid | .2f }} points.
+The first grid of length penalties ended too low, as most runs chose its upper end; it was
+extended afterwards (recorded under "Deviations" in `research_questions.md`), and no run chooses
+an end of the new grid. Because the penalty is selected by chrF++, test BLEU fell for most runs,
+by up to {{ fact:bleu_drop_longer_grid | .2f }} points.
 
 ## 5. Teacher check
 
@@ -143,22 +134,20 @@ either of them.**
 For sequence-level distillation (Kim and Rush, 2016) the teacher translated all
 {{ distill#sentences | , }} training sources with beam search; its output scores
 {{ distill#bleu_against_original_targets | .1f }} BLEU against the original targets, which
-describes how far it departs from them and not its quality. Three students were trained on this
-data: a narrow model with 3+3 layers and model size
-{{ students#systems[system=kd-3x3-d256-unigram_8000-d0.1-s1].d_model }}, and two models of size
-{{ students#systems[system=kd-6x2-d512-unigram_8000-d0.1-s1].d_model }} with a deep encoder and a
-shallow decoder, 6+2 and 6+1 (Kasai et al., 2021). Each was also trained on the real
-data with the same settings. Students train for {{ student#updates | , }} updates with dropout
-{{ student#training.config.model.dropout }}; these settings were fixed before the teacher check and
-were not tuned.
+describes how far it departs from them and not its quality. The students are a narrow model with
+3+3 layers and model size {{ students#systems[system=kd-3x3-d256-unigram_8000-d0.1-s1].d_model }},
+and two of size {{ students#systems[system=kd-6x2-d512-unigram_8000-d0.1-s1].d_model }} with a
+deep encoder and a shallow decoder, 6+2 and 6+1 (Kasai et al., 2021). Each was also trained on the
+real data with the same settings: {{ student#updates | , }} updates and dropout
+{{ student#training.config.model.dropout }}, fixed before the teacher check and not tuned.
 
 {{ table:systems }}
 
 {{ table:distillation }}
 
-Distillation helped the 3+3 and the 6+1 student on both metrics. For the 6+2 student neither
-metric shows a clear gain. Distilled students also choose much smaller length penalties than
-their counterparts trained on real data. There is one seed per student.
+Distillation helped the 3+3 and the 6+1 student on both metrics; for the 6+2 student neither
+shows a clear gain. Distilled students also choose much smaller length penalties than their
+counterparts trained on real data. There is one seed per student.
 
 ## 7. Export, quantization and latency (RQ4)
 
@@ -166,7 +155,7 @@ The models were converted with the CTranslate2 specification API. Quantization s
 place in this library, which at first corrupted the source model; the converter copies every
 tensor, and tests cover it.
 
-**Equivalence.** On {{ fact:equivalence_sentences }} validation sentences:
+**Equivalence** on {{ fact:equivalence_sentences }} validation sentences:
 
 {{ table:equivalence }}
 
@@ -175,10 +164,10 @@ at most {{ fact:log_probability_difference | .1e }}. **With beam search the shar
 outputs missed the 95 % target for {{ fact:models_below_target }} of
 {{ fact:benchmarked_models }} models** ({{ fact:selected_min }} to {{ fact:selected_max }} of
 {{ fact:equivalence_sentences }} identical at the selected penalties). The cause is the stopping
-rule: the PyTorch decoder stops once no open prefix can beat the worst finished hypothesis at
-the current length, so a high penalty makes it search longer, while CTranslate2 stops after a
-number of finished hypotheses set by its patience setting. The patience that agreed best on
-validation sentences was used for all variants. Agreement falls as the penalty grows.
+rule: the PyTorch decoder stops once no open prefix can beat the worst finished hypothesis at the
+current length, so a high penalty makes it search longer, while CTranslate2 stops after a number
+of finished hypotheses set by its patience setting. The patience that agreed best on validation
+sentences was used for all variants. Agreement falls as the penalty grows.
 
 **Quality, size and latency.**
 
@@ -188,15 +177,14 @@ validation sentences was used for all variants. Agreement falls as the penalty g
 
 int8_float16 cut model size about four times but was slower than float32 for one-sentence latency
 in these measurements, by more than the spread of the passes for
-{{ fact:int8_float16_slower }} of {{ fact:benchmarked_models }} models.
-
-Latency measurements on this machine are noisy: between the passes of one variant p50 differs by
-{{ fact:pass_spread_median | pct }} % in the median variant and by up to
-{{ fact:pass_spread_max | pct }} %. Variants are ordered only where they differ by more. Within
-that limit CTranslate2 float32 was faster than PyTorch fp32 for every model, although part of that
-gap may come from the lower GPU clocks seen during the PyTorch runs, which was not checked. The
-float16 and int8 types reduced size and memory but did not speed up single sentences, and the
-latency of one sentence followed the number of decoder layers more than the parameter count.
+{{ fact:int8_float16_slower }} of {{ fact:benchmarked_models }} models. Latency on this machine is
+noisy: between the passes of one variant p50 differs by {{ fact:pass_spread_median | pct }} % in
+the median variant and by up to {{ fact:pass_spread_max | pct }} %, and variants are ordered only
+where they differ by more. Within that limit CTranslate2 float32 was faster than PyTorch fp32 for
+every model, although part of that gap may come from lower GPU clocks seen during the PyTorch
+runs, which was not checked. The float16 and int8 types reduced size and memory but did not speed
+up single sentences, and the latency of one sentence followed the number of decoder layers more
+than the parameter count.
 
 **RQ4.** Against the teacher in CTranslate2 float32:
 
@@ -216,31 +204,32 @@ the PyTorch search runs; how much was not measured.
 ## 8. Serving
 
 Two servers load the same bundle (model, tokenizer and decoding settings): a FastAPI service,
-either answering one request at a time or combining waiting requests into micro-batches, and
-Triton Inference Server with a Python backend and dynamic batching. Both batching modes combine at
-most {{ fact:serving_max_batch }} sentences and wait at most {{ fact:serving_max_wait_ms | g }} ms.
+answering one request at a time or combining waiting requests into micro-batches, and Triton
+Inference Server with a Python backend and dynamic batching. Both batching modes combine at most
+{{ fact:serving_max_batch }} sentences and wait at most {{ fact:serving_max_wait_ms | g }} ms.
 
-**Identical answers.** Whenever the three modes translate the same batches (sentences sent one by
-one, or in fixed requests), they give exactly the offline translation. With concurrent clients,
-batches depend on timing, and with int8_float16 the output of a sentence depends on its batch:
+**Identical answers.** When the three modes translate the same batches (sentences sent one by one,
+or in fixed requests), they give exactly the offline translation. With concurrent clients, batches
+depend on timing, and with int8_float16 the output of a sentence depends on its batch:
 {{ fact:concurrent_min }} to {{ fact:concurrent_max }} of {{ identity#sentences }} answers matched
 the one-by-one output in the batching modes, while a float32 control matched everywhere.
 
-**Load.** Closed-loop clients sent one sentence per request. Median over
-{{ fact:load_repeats }} repeats, each with a freshly started server; the range is in parentheses.
+**Load.** Closed-loop clients sent one sentence per request. The table shows the highest number of
+clients, as the median over {{ fact:load_repeats }} repeats, each with a freshly started server,
+with the range in parentheses.
 
-{{ table:serving }}
+{{ table:serving_many_clients }}
 
-With one client the modes are not separated. With many clients both batching modes are far
-ahead of answering one request at a time, and most differences between micro-batching and Triton
-lie within the spread of the repeats. All {{ fact:load_requests | , }} measured requests were
-answered ({{ fact:load_failures }} failures).
+Both batching modes are far ahead of answering one request at a time, and most differences between
+micro-batching and Triton lie within the spread of the repeats. With one client the modes are not
+separated (`serving.md`). All {{ fact:load_requests | , }} measured requests were answered
+({{ fact:load_failures }} failures).
 
 ## 9. Further analysis
 
-**chrF++ and BLEU.** The two metrics disagree on the only supported algorithm difference and on
-the effect of the length penalty. chrF++ matches characters and weights recall; BLEU matches
-words and precision. Conclusions that hold in only one of them are weak.
+**chrF++ and BLEU** disagree on the only supported algorithm difference and on the effect of the
+length penalty. chrF++ matches characters and weights recall; BLEU matches words and precision.
+Conclusions that hold in only one of them are weak.
 
 **Sentence length** (test chrF++, teacher and reference systems):
 
@@ -264,74 +253,67 @@ which end in an attribution to SETimes that the source does not contain (lines {
 ({{ labels#annotations[line=634].line }}). The labels and an observation per
 sentence are in `error_annotations.json`. These readings are not tested hypotheses.
 
-**Post-hoc: checkpoint averaging.** Planned in `averaging_plan.md` after the results above.
-The teacher's run kept only its best and last checkpoints, so this is **a separate run** with the
-teacher's configuration and seed that also saved the weights every {{ averaging#spacing | , }}
-updates. GPU training is not bitwise reproducible; the teacher and everything built on it are
-unchanged. Averages of the last {{ averaging#candidates[0] }},
-{{ averaging#candidates[1] }} and {{ averaging#candidates[2] }} checkpoints were compared with
-the final checkpoint, each with its own length penalty chosen on validation, and validation
-chrF++ chose the average of {{ averaging#chosen_count }}.
+**Post-hoc: checkpoint averaging** (planned in `averaging_plan.md`). The teacher's run kept only
+its best and last checkpoints, so this is **a separate run** with the teacher's configuration and
+seed that also saved the weights every {{ averaging#spacing | , }} updates; GPU training is not
+bitwise reproducible, and the teacher and everything built on it are unchanged. Of the averages of
+the last {{ averaging#candidates[0] }}, {{ averaging#candidates[1] }} and
+{{ averaging#candidates[2] }} checkpoints, each with its own length penalty, validation chrF++
+chose {{ averaging#chosen_count }}
+({{ averaging#systems[name=average-3].valid.metrics.chrf.score | .2f }},
+{{ averaging#systems[name=average-5].valid.metrics.chrf.score | .2f }} and
+{{ averaging#systems[name=average-10].valid.metrics.chrf.score | .2f }}). From the final
+checkpoint to that average, validation chrF++ goes from
+{{ averaging#systems[name=final].valid.metrics.chrf.score | .2f }} to
+{{ averaging#systems[name=average-5].valid.metrics.chrf.score | .2f }}
+(p {{ averaging#comparisons.valid.chrf_p | .3f }}) and BLEU from
+{{ averaging#systems[name=final].valid.metrics.bleu.score | .2f }} to
+{{ averaging#systems[name=average-5].valid.metrics.bleu.score | .2f }}
+(p {{ averaging#comparisons.valid.bleu_p | .3f }}); test chrF++ goes from
+{{ averaging#systems[name=final].test.metrics.chrf.score | .2f }} to
+{{ averaging#systems[name=average-5].test.metrics.chrf.score | .2f }}
+(p {{ averaging#comparisons.test.chrf_p | .3f }}) and BLEU from
+{{ averaging#systems[name=final].test.metrics.bleu.score | .2f }} to
+{{ averaging#systems[name=average-5].test.metrics.bleu.score | .2f }}
+(p {{ averaging#comparisons.test.bleu_p | .3f }}). All four p-values are above
+{{ fact:significance_level }}: **no gain from averaging was detected.** The run's best checkpoint
+by greedy BLEU, the rule the study uses, scores
+{{ averaging_run#valid.metrics.chrf.score | .2f }} validation chrF++, above every average.
 
-{{ table:averaging }}
-
-Against the final checkpoint, the chosen average differs on test by
-{{ averaging#comparisons.test.chrf_delta | +.2f }} chrF++
-(p {{ averaging#comparisons.test.chrf_p | .3f }}) and
-{{ averaging#comparisons.test.bleu_delta | +.2f }} BLEU
-(p {{ averaging#comparisons.test.bleu_p | .3f }}), and on validation by
-{{ averaging#comparisons.valid.chrf_delta | +.2f }} chrF++
-(p {{ averaging#comparisons.valid.chrf_p | .3f }}) and
-{{ averaging#comparisons.valid.bleu_delta | +.2f }} BLEU
-(p {{ averaging#comparisons.valid.bleu_p | .3f }}). All four p-values are above
-{{ fact:significance_level }}: **no gain from averaging was detected.** On validation the run's
-best checkpoint by greedy BLEU, the rule the study uses, scores
-{{ averaging_run#valid.metrics.chrf.score | .2f }} chrF++, above every average.
-
-**Post-hoc: a learned metric (COMET).** This comparison was added after all results above were
-known and belongs to none of the planned questions. COMET (Rei et al., 2020) scores a source, an
-output and a reference with a neural model; the model used is `Unbabel/wmt22-comet-da` (Rei et
-al., 2022), applied to the same {{ fact:scored_systems }} stored test outputs as chrF++ and BLEU.
-A system's score is the mean over sentences.
-
-{{ table:metric_ranks }}
-
-All three metrics put the two pretrained references first and the teacher next. Over all systems
-the rank correlation of COMET is {{ fact:rank_comet_chrf | .3f }} with chrF++ and
-{{ fact:rank_comet_bleu | .3f }} with BLEU, against {{ fact:rank_chrf_bleu | .3f }} between chrF++
-and BLEU. COMET and chrF++ differ on the order of {{ fact:pairs_comet_chrf }} of the
-{{ fact:system_pairs }} pairs of systems: the two 6+2 students, whose COMET scores differ by only
-{{ fact:comet_6x2_delta | .4f }}. COMET and BLEU differ on {{ fact:pairs_comet_bleu }} pairs,
-because BLEU places the 6+1 students above the 3+3 students.
-
-{{ table:comet_distillation }}
-
-COMET does not change the picture of distillation: it favours the distilled 3+3 and 6+1 students
-over their controls and detects no difference for 6+2 (p {{ fact:comet_6x2_p }}).
-
-Read these scores with care. COMET is itself a trained model: it can fail in ways the string
-metrics do not, its values have no direct meaning, and they cannot be compared with scores of
-another model or version. Its coverage of Turkish rests on its multilingual encoder, which lists
-Turkish; whether human judgements of Turkish to English, or any material of this test set, were
-part of its training was not examined. The paired bootstrap resamples sentences only.
+**Post-hoc: a learned metric (COMET).** Added after all results above were known; it belongs to
+none of the planned questions. COMET (Rei et al., 2020) scores source, output and reference with a
+neural model, here `Unbabel/wmt22-comet-da` (Rei et al., 2022), applied to the same
+{{ fact:scored_systems }} stored test outputs; a system's score is the mean over sentences (shown
+in Section 6). All three metrics put the two pretrained references first and the
+teacher next. The rank correlation of COMET over all systems is
+{{ fact:rank_comet_chrf | .3f }} with chrF++ and {{ fact:rank_comet_bleu | .3f }} with BLEU,
+against {{ fact:rank_chrf_bleu | .3f }} between chrF++ and BLEU. COMET and chrF++ order
+{{ fact:pairs_comet_chrf }} of the {{ fact:system_pairs }} pairs of systems differently, the two
+6+2 students, whose COMET scores differ by only {{ fact:comet_6x2_delta | .4f }}; COMET and BLEU
+differ on {{ fact:pairs_comet_bleu }} pairs, because BLEU places the 6+1 students above the 3+3
+students. The picture of distillation does not change: COMET favours the distilled 3+3 and 6+1
+students over their controls and detects no difference for 6+2 (p {{ fact:comet_6x2_p }}). COMET
+is itself a trained model: it can fail in ways string metrics do not, and its values have no
+direct meaning and cannot be compared across models or versions. Its coverage of Turkish rests on
+its multilingual encoder, which lists Turkish; whether human judgements of Turkish to English, or
+any material of this test set, were part of its training was not examined. The paired bootstrap
+resamples sentences only.
 
 ## 10. Limitations
 
-- The training corpus is small and comes from one news source.
-- One GPU was used; distributed training was verified only with two processes on the CPU, and
-  scaling was not measured.
-- Most configurations of the tokenizer study have one seed; the seed noise estimate rests on two
-  configurations. Dropout was chosen on one configuration.
+- Small training corpus from one news source; one test set.
+- One GPU; distributed training was verified only with two processes on the CPU, and scaling was
+  not measured. Training on the GPU is not bitwise reproducible.
+- Most tokenizer configurations have one seed, the seed noise estimate rests on two
+  configurations, and dropout was chosen on one.
 - The teacher check confounds dropout with update count. Students have one seed each.
-- Training on the GPU is not bitwise reproducible.
-- Latency and throughput come from a desktop machine under WSL2 without a fixed GPU clock; the
-  load generator shared the machine with the servers. CPU inference was not measured.
-- Neither server was tuned; one batching setting was used.
+- Latency and throughput come from a desktop machine under WSL2 without a fixed GPU clock, with the
+  load generator on the same machine. CPU inference was not measured; neither server was tuned,
+  and one batching setting was used.
 - The error analysis covers a small validation sample labelled in one pass; severity is a
   judgement, and agreement between annotators was not measured.
-- Checkpoint averaging was tried on one separate run, with one spacing of checkpoints.
-- COMET was added after the results, uses one model version, and was not validated for this
-  language pair here.
+- Checkpoint averaging was tried on one separate run with one spacing. COMET was added after the
+  results, uses one model version and was not validated for this language pair here.
 - Licenses of parts of the data could not be established (`data/README.md`).
 
 ## 11. Conclusion

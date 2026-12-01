@@ -88,33 +88,6 @@ def error_table() -> str:
     return markdown_table(["Category", "Meaning", "Sentences", "of which major"], rows)
 
 
-def averaging_table() -> str:
-    """The checkpoints of the averaging run; test scores exist only for the two compared."""
-    summary = read("averaging")
-
-    def row(label: str, entry: dict[str, Any]) -> list[str]:
-        scores = [
-            "-" if entry[split] is None else f"{entry[split]['metrics'][metric]['score']:.2f}"
-            for split in ("valid", "test")
-            for metric in ("bleu", "chrf")
-        ]
-        return [label, f"{entry['selection']['length_penalty']:g}", *scores]
-
-    rows = []
-    for system in summary["systems"]:
-        label = "final checkpoint"
-        if system["name"] != "final":
-            count = len(system["averaged"])
-            label = f"average of the last {count}"
-            label += " (chosen)" if count == summary["chosen_count"] else ""
-        rows.append(row(label, system))
-    best = read("averaging_run")
-    rows.append(row("best by greedy BLEU (context)", best))
-    header = ["Checkpoint of the separate run", "Length penalty", "Valid BLEU", "Valid chrF++"]
-    header += ["Test BLEU", "Test chrF++"]
-    return markdown_table(header, rows)
-
-
 def averaging_p_values() -> list[float]:
     """The four p-values of the chosen average against the final checkpoint."""
     comparisons = read("averaging")["comparisons"]
@@ -167,35 +140,6 @@ def systems_table() -> str:
     return markdown_table(header, rows)
 
 
-def metric_ranks_table() -> str:
-    rows = [
-        [
-            system_label(row["system"]),
-            f"{row['chrf']:.2f} ({row['chrf_rank']})",
-            f"{row['bleu']:.2f} ({row['bleu_rank']})",
-            f"{row['comet']:.4f} ({row['comet_rank']})",
-        ]
-        for row in sorted(read("comet_analysis")["systems"], key=lambda r: r["comet_rank"])
-    ]
-    return markdown_table(["System", "chrF++ (rank)", "BLEU (rank)", "COMET (rank)"], rows)
-
-
-def comet_distillation_table() -> str:
-    rows = []
-    for effect in read("comet_analysis")["distilled_against_real"]:
-        layers, d_model = effect["student"].split("-d")
-        rows.append(
-            [
-                f"{layers.replace('x', '+')}, d{d_model}",
-                f"{effect['chrf_delta']:+.2f} ({_p(effect['chrf_p'])})",
-                f"{effect['bleu_delta']:+.2f} ({_p(effect['bleu_p'])})",
-                f"{effect['comet_delta']:+.4f} ({_p(effect['comet_p'])})",
-            ]
-        )
-    header = ["Student", "Δ chrF++ (p)", "Δ BLEU (p)", "Δ COMET (p)"]
-    return markdown_table(header, rows)
-
-
 def tokenizer_table() -> str:
     fertility = {r["name"]: r["fertility_source"] for r in read("tokenizers")["tokenizers"]}
     parameters = {
@@ -218,36 +162,16 @@ def tokenizer_table() -> str:
     return markdown_table(header, rows)
 
 
-def study_tests_table() -> str:
-    questions = read("analysis")["research_questions"]
-    named = [(f"Unigram - BPE at {c['vocab_size'] // 1000}k", c) for c in questions["rq1"]]
-    for c in questions["rq2"]["comparisons"]:
-        kind = c["a"].split("_")[0]
-        sizes = [int(c[side].split("_")[1].split("-")[0]) // 1000 for side in ("a", "b")]
-        named.append((f"{kind}: {sizes[1]}k - {sizes[0]}k", c))
-    rows = [
-        [
-            name,
-            f"{c['chrf_delta']:+.2f}",
-            _p(c["chrf_p"]),
-            "supported" if c["supported"] else "no difference detected",
-            f"{c['bleu_delta']:+.2f}",
-            _p(c["bleu_p"]),
-        ]
-        for name, c in named
-    ]
-    header = ["Comparison", "Δ chrF++", "p", "Verdict (chrF++)", "Δ BLEU", "p (BLEU)"]
-    return markdown_table(header, rows)
-
-
 def distillation_table() -> str:
     summary = read("students")
     by_data = {(row["layers"], row["d_model"], row["data"]): row for row in summary["systems"]}
+    comet = {e["student"]: e for e in read("comet_analysis")["distilled_against_real"]}
     rows = []
     for effect in summary["distilled_against_real"]:
         layers, d_model = effect["student"].split("-d")
         key = (layers.replace("x", "+"), int(d_model))
         distilled, real = by_data[*key, "distilled"], by_data[*key, "real"]
+        learned = comet[effect["student"]]
         rows.append(
             [
                 f"{key[0]}, d{key[1]}",
@@ -255,10 +179,11 @@ def distillation_table() -> str:
                 f"{real['test_chrf']:.2f}",
                 f"{effect['chrf_delta']:+.2f} ({_p(effect['chrf_p'])})",
                 f"{effect['bleu_delta']:+.2f} ({_p(effect['bleu_p'])})",
+                f"{learned['comet_delta']:+.4f} ({_p(learned['comet_p'])})",
             ]
         )
     header = ["Student", "chrF++ distilled", "chrF++ real data"]
-    header += ["Δ chrF++ (p)", "Δ BLEU (p)"]
+    header += ["Δ chrF++ (p)", "Δ BLEU (p)", "Δ COMET (p), post-hoc"]
     return markdown_table(header, rows)
 
 
@@ -337,9 +262,9 @@ def load_rows() -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def serving_table() -> str:
+def serving_table(only_most_clients: bool = False) -> str:
     levels = sorted({int(row["concurrency"]) for row in load_rows()})
-    shown = (levels[0], levels[-1])
+    shown = (levels[-1],) if only_most_clients else (levels[0], levels[-1])
     rows = [
         [
             row["model"],
@@ -388,19 +313,16 @@ def length_table() -> str:
 
 
 TABLES: dict[str, Callable[[], str]] = {
-    "averaging": averaging_table,
     "benchmark": benchmark_table,
     "errors": error_table,
-    "comet_distillation": comet_distillation_table,
     "distillation": distillation_table,
     "durations": durations_table,
     "equivalence": equivalence_table,
     "identity": identity_table,
     "lengths": length_table,
-    "metric_ranks": metric_ranks_table,
     "rq4": rq4_table,
     "serving": serving_table,
-    "study_tests": study_tests_table,
+    "serving_many_clients": lambda: serving_table(only_most_clients=True),
     "systems": systems_table,
     "tokenizers": tokenizer_table,
 }
