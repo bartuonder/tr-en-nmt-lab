@@ -13,10 +13,12 @@ from nmt.documents import (
     comet_effect,
     comparison,
     latency_pairs,
+    latency_ratios,
     metric_agreement,
     models_below_target,
     read,
     slower_beyond_spread,
+    teacher_bleu_change,
 )
 
 ROOT = Path(__file__).parents[1]
@@ -216,3 +218,25 @@ def test_the_error_examples_of_the_report_are_labelled_as_described() -> None:
         assert "MORPH" in entries[line]["categories"]
     for line in (318, 489):
         assert "told SETimes" in entries[line]["observation"]
+
+
+def test_the_bleu_differences_named_beside_chrf_are_supported_by_the_tests() -> None:
+    assert FACTS["unigram16k_bleu"]() > 0 and comparison("rq1", vocab_size=16000)["bleu_p"] < 0.01
+    assert FACTS["bpe_8k_16k_bleu"]() < 0 and FACTS["bpe_8k_16k_bleu_p"]() == "<0.001"
+    for size in (8000, 16000):
+        assert comparison("rq1", vocab_size=size)["chrf_p"] > 0.05
+
+
+def test_the_latency_shares_of_the_conclusion_hold() -> None:
+    float32 = latency_ratios("ct2-float32")
+    quantized = latency_ratios("ct2-int8_float16")
+
+    assert len(float32) == len(quantized) == 4
+    assert max(float32) < 0.5
+    assert all(small > base for small, base in zip(quantized, float32, strict=True))
+    assert max(quantized) < 1
+    assert teacher_bleu_change("ct2-float32") < 0
+    rows = read("rq4")["rows"]
+    for model in {row["model"] for row in rows}:
+        scores = {r["engine"]: r["test_chrf"] for r in rows if r["model"] == model}
+        assert scores["ct2-float32"] >= scores["pytorch-fp32"]

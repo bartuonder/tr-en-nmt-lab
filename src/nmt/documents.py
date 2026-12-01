@@ -421,6 +421,23 @@ def slower_beyond_spread(engine: str) -> int:
     )
 
 
+def latency_ratios(engine: str) -> list[float]:
+    """Per model, p50 in ``engine`` as a share of p50 in PyTorch fp32."""
+    rows = {(row["model"], row["engine"]): row for row in read("rq4")["rows"]}
+    return [
+        row["p50_ms"] / rows[model, "pytorch-fp32"]["p50_ms"]
+        for (model, name), row in rows.items()
+        if name == engine
+    ]
+
+
+def teacher_bleu_change(engine: str) -> float:
+    """Test BLEU of the teacher in ``engine`` minus that in PyTorch fp32."""
+    teacher = read("students")["teacher"]
+    rows = {r["engine"]: r for r in read("rq4")["rows"] if r["model"] == teacher}
+    return rows[engine]["test_bleu"] - rows["pytorch-fp32"]["test_bleu"]
+
+
 def metric_agreement(first: str, second: str) -> dict[str, Any]:
     """How two metrics order all scored systems."""
     (entry,) = [
@@ -446,6 +463,19 @@ FACTS: dict[str, Callable[[], Any]] = {
     "unigram32k_chrf_p": lambda: _p(comparison("rq1", vocab_size=32000)["chrf_p"]),
     "unigram32k_bleu": lambda: comparison("rq1", vocab_size=32000)["bleu_delta"],
     "unigram32k_bleu_p": lambda: _p(comparison("rq1", vocab_size=32000)["bleu_p"]),
+    "unigram16k_bleu": lambda: comparison("rq1", vocab_size=16000)["bleu_delta"],
+    "unigram16k_bleu_p": lambda: _p(comparison("rq1", vocab_size=16000)["bleu_p"]),
+    "bpe_8k_16k_bleu": lambda: comparison("rq2", a="bpe_8000-d0.1-s1", b="bpe_16000-d0.1-s1")[
+        "bleu_delta"
+    ],
+    "bpe_8k_16k_bleu_p": lambda: _p(
+        comparison("rq2", a="bpe_8000-d0.1-s1", b="bpe_16000-d0.1-s1")["bleu_p"]
+    ),
+    "float32_ratio_low": lambda: min(latency_ratios("ct2-float32")),
+    "float32_ratio_high": lambda: max(latency_ratios("ct2-float32")),
+    "int8_float16_ratio_low": lambda: min(latency_ratios("ct2-int8_float16")),
+    "int8_float16_ratio_high": lambda: max(latency_ratios("ct2-int8_float16")),
+    "teacher_float32_bleu_change": lambda: teacher_bleu_change("ct2-float32"),
     "bpe_16k_32k": lambda: comparison("rq2", a="bpe_16000-d0.1-s1", b="bpe_32000-d0.1-s1")[
         "chrf_delta"
     ],

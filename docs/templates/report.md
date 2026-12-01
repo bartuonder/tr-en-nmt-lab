@@ -24,8 +24,8 @@ load. The main outcomes:
 ## 1. Introduction
 
 Turkish is agglutinative: much of what English says with separate words is carried by suffixes, so
-subword segmentation matters on the source side, and publicly used parallel data for this pair is
-small. This work treats the translation system as an engineering whole and asks four questions,
+subword segmentation matters on the source side, and the parallel data used here is small. This
+work treats the translation system as an engineering whole and asks four questions,
 fixed in writing before the runs that answer them (`research_questions.md`):
 
 - **RQ1.** At equal vocabulary size, does Unigram differ from BPE in chrF++ beyond seed variance?
@@ -93,17 +93,20 @@ epochs.
 
 **RQ1.** The planned tests use the outputs of the first seed, adjust their thresholds for the
 number of tests and require a difference above twice the seed noise
-({{ analysis#seed_noise | .2f }} chrF++); all of them are listed in `analysis.md`. No difference
-was detected at 8k and 16k. At 32k Unigram is higher by {{ fact:unigram32k_chrf | .2f }} chrF++
-(p {{ fact:unigram32k_chrf_p }}). **The advantage disappears in BLEU**: there Unigram is
-{{ fact:unigram32k_bleu | abs.2f }} points lower (p {{ fact:unigram32k_bleu_p }}). The result
-depends on the metric and should not be read as better translations.
+({{ analysis#seed_noise | .2f }} chrF++); all of them are listed, with BLEU, in `analysis.md`.
+No chrF++ difference was detected at 8k and 16k, although BLEU favours Unigram at 16k by
+{{ fact:unigram16k_bleu | .2f }} points (p {{ fact:unigram16k_bleu_p }}). At 32k Unigram is higher
+by {{ fact:unigram32k_chrf | .2f }} chrF++ (p {{ fact:unigram32k_chrf_p }}). **The advantage
+disappears in BLEU**: there Unigram is {{ fact:unigram32k_bleu | abs.2f }} points lower
+(p {{ fact:unigram32k_bleu_p }}). The result depends on the metric and should not be read as better
+translations.
 
 **RQ2.** Going from 16k to 32k pieces lowered chrF++ for BPE:
 {{ fact:bpe_16k_32k | .2f }} between the first seeds, which the planned test compares, and
 {{ fact:bpe_16k_32k_means | .2f }} between the means of the table, which averages three seeds at
-16k and has one at 32k. Between 8k and 16k nothing was detected for either algorithm. Both
-algorithms rank the sizes alike on test and differently on validation. All runs overfit before the
+16k and has one at 32k. Between 8k and 16k no chrF++ difference was detected for either
+algorithm, while BPE lost {{ fact:bpe_8k_16k_bleu | abs.2f }} BLEU
+(p {{ fact:bpe_8k_16k_bleu_p }}). Both algorithms rank the sizes alike on test and differently on validation. All runs overfit before the
 end, the larger vocabularies earliest, so the comparison is conditional on dropout and budget.
 
 **RQ3.** The rank correlation between source fertility and test chrF++ over the six
@@ -243,15 +246,14 @@ wrong or an important part lost), {{ errors#severity.minor }} a minor one and
 
 {{ table:errors }}
 
-Most failures are lexical: words and idioms outside political news become unrelated words. Fluent
-but wrong output is common, and the news portal of the training data leaks into some outputs,
-which end in an attribution to SETimes that the source does not contain (lines {{ labels#annotations[line=318].line }} and
-{{ labels#annotations[line=489].line }} of the validation set). Errors in what Turkish marks by suffixes persist, such as a reversed polarity
+Lexical errors are the most frequent category; in many of them a word or idiom becomes an
+unrelated word. The news portal of the training data also leaks into some outputs, which end in an attribution to SETimes that the source does not contain (lines {{ labels#annotations[line=318].line }} and
+{{ labels#annotations[line=489].line }} of the validation set). Errors also occur in what Turkish marks by suffixes, such as a reversed polarity
 (line
 {{ labels#annotations[line=367].line }}), a lost imperative
 ({{ labels#annotations[line=484].line }}) or a lost question
 ({{ labels#annotations[line=634].line }}). The labels and an observation per
-sentence are in `error_annotations.json`. These readings are not tested hypotheses.
+sentence are in `error_annotations.json`. These readings are hypotheses that were not tested.
 
 **Post-hoc: checkpoint averaging** (planned in `averaging_plan.md`). The teacher's run kept only
 its best and last checkpoints, so this is **a separate run** with the teacher's configuration and
@@ -319,12 +321,16 @@ resamples sentences only.
 ## 11. Conclusion
 
 On a small corpus, no larger vocabulary beat 8k pieces on the test set, and the choice between
-BPE and Unigram did not matter in a way both metrics agree on. Distillation helps
-weak students more than strong ones. For serving, a custom CTranslate2 converter keeps quality
-while roughly halving latency or better, and batching matters far more for throughput than the
-choice between the two servers. Two properties found along the way matter for anyone repeating
-this: the beam stopping rule is part of a model's behaviour, and quantized output can depend on
-the batch.
+BPE and Unigram did not matter in a way both metrics agree on. Distillation helped the two
+students that were weakest on real data and not the strongest one, with one seed each. For
+serving, a custom CTranslate2 converter in float32 kept chrF++ and answered single sentences in
+{{ fact:float32_ratio_low | pct }} to {{ fact:float32_ratio_high | pct }} % of the PyTorch latency,
+although the teacher's test BLEU changed by {{ fact:teacher_float32_bleu_change | +.2f }}; the
+smaller int8_float16 files, which are served, took
+{{ fact:int8_float16_ratio_low | pct }} to {{ fact:int8_float16_ratio_high | pct }} %. Batching
+mattered far more for throughput than the choice between the two servers. Two properties found
+along the way matter for anyone repeating this: the beam stopping rule is part of a model's
+behaviour, and quantized output can depend on the batch.
 
 ## References
 

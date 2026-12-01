@@ -16,10 +16,10 @@ The full account is in the [technical report](docs/report.md).
 - **Tokenizer.** Vocabularies of 32k pieces did worse than smaller ones with BPE: from 16k to
   32k, {{ fact:bpe_16k_32k | +.2f }} chrF++ between the first seeds, the pair the planned test
   compares ({{ fact:bpe_16k_32k_means | +.2f }} between the means of the table below, which
-  averages three seeds at 16k and has one at 32k). Unigram beat BPE only at 32k, by
-  {{ fact:unigram32k_chrf | +.2f }} chrF++ (p {{ fact:unigram32k_chrf_p }}), and **that advantage
+  averages three seeds at 16k and has one at 32k). On chrF++, Unigram beat BPE only at 32k, by
+  {{ fact:unigram32k_chrf | +.2f }} (p {{ fact:unigram32k_chrf_p }}), and **that advantage
   disappears in BLEU**, where Unigram is {{ fact:unigram32k_bleu | abs.2f }} points *lower*
-  (p {{ fact:unigram32k_bleu_p }}).
+  (p {{ fact:unigram32k_bleu_p }}) at that size, while it is higher at 16k.
 - **Teacher.** A longer run with higher dropout gained
   {{ teacher_check#difference | +.2f }} validation chrF++ over the planned teacher and replaced it.
   **Dropout and update count changed together, so the gain cannot be attributed to either.**
