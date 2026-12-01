@@ -9,7 +9,9 @@ what it takes to serve the result: training with a watchdog and resumable studie
 CTranslate2 converter, FastAPI and Triton servers, load tests, and results files behind every
 number below.
 
-The full account is in the [technical report](docs/report.md).
+The full account is in the [technical report](docs/report.md). The exported student and teacher
+models are on Hugging Face as
+[`Bartu0nder/tr-en-nmt`](https://huggingface.co/Bartu0nder/tr-en-nmt).
 
 ## Key findings
 
