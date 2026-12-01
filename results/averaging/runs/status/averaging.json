@@ -1,0 +1,12 @@
+{
+  "study": "averaging",
+  "git_commit": "6b9df9d6388d6a2c1b3f1909e05b3648f07917d7",
+  "runs": [
+    {
+      "name": "snapshots-unigram_8000-d0.3-s1",
+      "status": "finished",
+      "stage": null,
+      "restarts": 0
+    }
+  ]
+}
