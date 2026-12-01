@@ -1,0 +1,59 @@
+{
+  "git_commit": "eb2cad01c533ea67dc54a1ffd75949cb92557f6f",
+  "labels": "docs/error_annotations.json",
+  "labels_sha256": "567d1daf4a40663d84075dd7c2abcb6fc980937d1ceb7255fadc8fde12ff6d0f",
+  "run": "unigram_8000-d0.3-s1",
+  "split": "valid",
+  "sampling_seed": 0,
+  "hypotheses_sha256": "5db46bba59fda06e605fe335532f4968fc29f6ce3b2e16012085591404f04a7f",
+  "sentences": 50,
+  "severity": {
+    "major": 37,
+    "minor": 9,
+    "ok": 4
+  },
+  "categories": [
+    {
+      "category": "LEX",
+      "meaning": "wrong word or word sense",
+      "sentences": 35,
+      "major": 32
+    },
+    {
+      "category": "FORM",
+      "meaning": "non-word, broken spelling or ungrammatical output",
+      "sentences": 17,
+      "major": 15
+    },
+    {
+      "category": "ROLE",
+      "meaning": "wrong argument roles or clause structure",
+      "sentences": 16,
+      "major": 12
+    },
+    {
+      "category": "HALL",
+      "meaning": "content that is not in the source",
+      "sentences": 12,
+      "major": 12
+    },
+    {
+      "category": "OMIT",
+      "meaning": "source content missing",
+      "sentences": 11,
+      "major": 10
+    },
+    {
+      "category": "MORPH",
+      "meaning": "tense, mood, negation, case, person or number",
+      "sentences": 7,
+      "major": 7
+    },
+    {
+      "category": "NAME",
+      "meaning": "name, title, term or number rendered wrongly",
+      "sentences": 6,
+      "major": 4
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import json
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -7,6 +8,9 @@ import pytest
 from nmt.analysis import sample_sentences
 from nmt.error_analysis import sampled_lines, summarise
 from nmt.files import sha256_file
+
+ROOT = Path(__file__).parents[1]
+LABELS = ROOT / "docs" / "error_annotations.json"
 
 
 def run() -> dict[str, Any]:
@@ -69,3 +73,17 @@ def test_labels_that_do_not_fit_are_refused(change, reason: str) -> None:
 
     with pytest.raises(ValueError, match=reason):
         summarise(changed, run())
+
+
+def test_the_recorded_counts_are_those_of_the_tracked_labels() -> None:
+    recorded = json.loads((ROOT / "results" / "error_analysis.json").read_text(encoding="utf-8"))
+    tracked = json.loads(LABELS.read_text(encoding="utf-8"))
+    teacher = json.loads((ROOT / "results" / "teacher.json").read_text(encoding="utf-8"))
+    runs = ROOT / "results" / "runs" / f"{tracked['run']}.json"
+
+    summary = summarise(tracked, json.loads(runs.read_text(encoding="utf-8")))
+
+    assert tracked["run"] == teacher["teacher"] and tracked["split"] == "valid"
+    assert recorded["labels_sha256"] == sha256_file(LABELS)
+    assert {key: recorded[key] for key in summary} == summary
+    assert all(entry["observation"] for entry in tracked["annotations"])
