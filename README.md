@@ -199,6 +199,14 @@ the load test, and a demo that needs no data:
     make bundle                      # needs the trained and exported models
     make serve SERVER=fastapi        # or SERVER=triton
 
+A small web demo translates in the browser with the same bundle. It runs locally and is not
+hosted:
+
+    NMT_BUNDLE=runs/serving/student uv run --group release python release/space/app.py
+
+Open the address it prints. `NMT_BUNDLE` can name any bundle directory, such as
+`runs/serving/teacher`.
+
 ## Development
 
     uv run pre-commit install    # run ruff on every commit, with the locked version
