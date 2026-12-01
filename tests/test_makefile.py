@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).parents[1]
 MAKEFILE = (ROOT / "Makefile").read_text()
 PIPELINE = ["data", "tokenizers", "iwslt14", "ablation", "eval", "teacher", "distill"]
-PIPELINE += ["export", "benchmark", "bundle", "serve", "loadtest", "report", "comet"]
+PIPELINE += ["export", "benchmark", "bundle", "serve", "loadtest", "report", "comet", "averaging"]
 OTHERS = ["setup", "lint", "test", "smoke", "train", "serve-down", "environment"]
 
 

@@ -9,7 +9,7 @@ SERVER ?= fastapi
 
 .PHONY: setup lint test smoke
 .PHONY: data tokenizers iwslt14 train ablation eval teacher distill export benchmark
-.PHONY: bundle serve serve-down loadtest report environment comet
+.PHONY: bundle serve serve-down loadtest report environment comet averaging
 
 setup:
 	uv sync $(UV_FLAGS)
@@ -82,6 +82,11 @@ loadtest:
 		bundles_dir=runs/serving-float32 --models student
 	$(SERVING) -m loadtest.identity --bundles runs/serving runs/serving-float32
 	$(SERVING) -m loadtest.run
+
+# Checkpoint averaging on a repeat of the teacher run (docs/averaging_plan.md).
+averaging:
+	$(PY) scripts/run_ablation.py --config configs/studies/averaging.yaml
+	$(PY) scripts/average_checkpoints.py
 
 # COMET runs in its own environment (metrics/) because it needs older NumPy and transformers.
 comet:
