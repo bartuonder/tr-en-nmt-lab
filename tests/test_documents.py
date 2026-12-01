@@ -1,5 +1,6 @@
 """The committed documents match the results, and their plain statements are true."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -202,3 +203,16 @@ def test_averaging_is_a_separate_run_and_shows_no_detected_gain() -> None:
     assert run["valid"]["metrics"]["chrf"]["score"] > max(scores.values())
     tested = {s["name"] for s in summary["systems"] if s["test"]}
     assert tested == {"final", f"average-{summary['chosen_count']}"}
+
+
+def test_the_error_examples_of_the_report_are_labelled_as_described() -> None:
+    labels = json.loads(Path("docs/error_annotations.json").read_text(encoding="utf-8"))
+    entries = {entry["line"]: entry for entry in labels["annotations"]}
+    summary = read("errors")
+
+    assert summary["categories"][0]["category"] == "LEX"
+    assert summary["categories"][0]["sentences"] > summary["sentences"] / 2
+    for line in (367, 484, 634):
+        assert "MORPH" in entries[line]["categories"]
+    for line in (318, 489):
+        assert "told SETimes" in entries[line]["observation"]

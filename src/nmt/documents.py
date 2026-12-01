@@ -28,6 +28,8 @@ TEMPLATES = Path("docs/templates")
 
 ALIASES = {
     "analysis": "results/analysis.json",
+    "errors": "results/error_analysis.json",
+    "labels": "docs/error_annotations.json",
     "averaging": "results/averaging/summary.json",
     "averaging_run": "results/averaging/runs/snapshots-unigram_8000-d0.3-s1.json",
     "comet": "results/comet/scores.json",
@@ -76,6 +78,14 @@ def _p(value: float) -> str:
 def _model_name(label: str) -> str:
     """Short model names: "teacher 6+6" and "student 6+2 d512"."""
     return label.removesuffix(" d512") if label.startswith("teacher") else label
+
+
+def error_table() -> str:
+    rows = [
+        [row["category"], row["meaning"], str(row["sentences"]), str(row["major"])]
+        for row in read("errors")["categories"]
+    ]
+    return markdown_table(["Category", "Meaning", "Sentences", "of which major"], rows)
 
 
 def averaging_table() -> str:
@@ -380,6 +390,7 @@ def length_table() -> str:
 TABLES: dict[str, Callable[[], str]] = {
     "averaging": averaging_table,
     "benchmark": benchmark_table,
+    "errors": error_table,
     "comet_distillation": comet_distillation_table,
     "distillation": distillation_table,
     "durations": durations_table,

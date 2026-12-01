@@ -246,6 +246,24 @@ words and precision. Conclusions that hold in only one of them are weak.
 
 {{ table:lengths }}
 
+**Error analysis** (teacher, validation set). {{ errors#sentences }} sentences drawn with a fixed
+seed were labelled in a single pass and spot-checked; validation was used so that no decision
+could be influenced by test sentences. {{ errors#severity.major }} have a major error (meaning
+wrong or an important part lost), {{ errors#severity.minor }} a minor one and
+{{ errors#severity.ok }} are acceptable. A sentence can have several categories.
+
+{{ table:errors }}
+
+Most failures are lexical: words and idioms outside political news become unrelated words. Fluent
+but wrong output is common, and the news portal of the training data leaks into some outputs,
+which end in an attribution to SETimes that the source does not contain (lines {{ labels#annotations[line=318].line }} and
+{{ labels#annotations[line=489].line }} of the validation set). Errors in what Turkish marks by suffixes persist, such as a reversed polarity
+(line
+{{ labels#annotations[line=367].line }}), a lost imperative
+({{ labels#annotations[line=484].line }}) or a lost question
+({{ labels#annotations[line=634].line }}). The labels and an observation per
+sentence are in `error_annotations.json`. These readings are not tested hypotheses.
+
 **Post-hoc: checkpoint averaging.** Planned in `averaging_plan.md` after the results above.
 The teacher's run kept only its best and last checkpoints, so this is **a separate run** with the
 teacher's configuration and seed that also saved the weights every {{ averaging#spacing | , }}
@@ -309,7 +327,8 @@ part of its training was not examined. The paired bootstrap resamples sentences 
 - Latency and throughput come from a desktop machine under WSL2 without a fixed GPU clock; the
   load generator shared the machine with the servers. CPU inference was not measured.
 - Neither server was tuned; one batching setting was used.
-- No error analysis is reported.
+- The error analysis covers a small validation sample labelled in one pass; severity is a
+  judgement, and agreement between annotators was not measured.
 - Checkpoint averaging was tried on one separate run, with one spacing of checkpoints.
 - COMET was added after the results, uses one model version, and was not validated for this
   language pair here.
