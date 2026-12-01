@@ -391,9 +391,7 @@ serving, a custom CTranslate2 converter in float32 kept chrF++ and answered sing
 although the teacher's test BLEU changed by -0.44; the
 smaller int8_float16 files, which are served, took
 49 to 61 %. Batching
-mattered far more for throughput than the choice between the two servers. Two properties found
-along the way matter for anyone repeating this: the beam stopping rule is part of a model's
-behaviour, and quantized output can depend on the batch.
+mattered far more for throughput than the choice between the two servers.
 
 ## References
 
