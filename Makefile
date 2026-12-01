@@ -99,6 +99,7 @@ report:
 	$(PY) scripts/benchmark_report.py --config configs/benchmark.yaml
 	$(SERVING) -m loadtest.report
 	$(PY) scripts/comet_report.py
+	$(PY) scripts/error_analysis.py
 	$(PY) scripts/make_report.py --studies configs/studies/ablation.yaml \
 		configs/studies/seeds.yaml --docs
 	$(PY) scripts/check_consistency.py
