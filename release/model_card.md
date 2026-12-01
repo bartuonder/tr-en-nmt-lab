@@ -36,6 +36,9 @@ model-index:
 Two Turkish-to-English models in CTranslate2 format (int8_float16), from a research project that
 implements and trains the Transformer from scratch.
 
+Code, report and results:
+[github.com/bartuonder/tr-en-nmt-lab](https://github.com/bartuonder/tr-en-nmt-lab)
+
 | Directory | Model | Params (M) | Size (MB) | Test BLEU | Test chrF++ |
 |---|---|---|---|---|---|
 | `student` | distilled, 6 encoder and 2 decoder layers | 23.0 | 24 | 16.57 | 42.92 |
